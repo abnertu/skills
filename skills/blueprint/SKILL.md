@@ -29,8 +29,10 @@ Parent: <path of the parent blueprint, or none>
   Evidence: <existing | check | test>: <command>. Result: <result>
 ## Steps
 - [ ] <step>. Serves: B1
+- [ ] Spike: <question>. Pass: <criteria>. Time box: <duration>. Fallback: <change to the blueprint>. Serves: B1
 ## Next
 ## Decisions
+- <who decided>, <date>: <choice>. <reason>
 ## Backlog
 ## Review log
 ```
@@ -44,6 +46,7 @@ Keep the blueprint ready for a **handoff**. An agent in Claude Code or Codex mus
 - Write each evidence as a shell command or a file state. Write no tool or subagent of one runtime.
 - **Next** holds the next action, work that is not committed and its state, and the gotchas of the current session.
 - Runtime state, such as a reviewer thread, does not survive a handoff. Record its results in the blueprint.
+- **Next** lists each [result file](#delegation) that the blueprint does not hold yet.
 
 ## Evidence
 
@@ -80,7 +83,9 @@ Write the blueprint file:
 - Each behavior is a result that a user, a caller or a file can observe. A behavior names no implementation.
 - Each behavior has an evidence of the first kind in [Evidence](#evidence) that proves it.
 - Each step is small enough to commit on its own. It names the files that it changes and the behaviors that it serves.
-- **Decisions** records each choice, its reason and who made it.
+- A [spike](#spike) step comes before the steps that depend on a point that the survey cannot settle.
+- **Decisions** records each choice with who decided it, the date and the reason.
+- The user can delegate choices to the agent. Record such a choice as `<agent> (delegated by user)`, so that a reader can tell it from a user answer.
 - **Parent** names the approved blueprint that this blueprint carries out a part of. A child blueprint takes the decisions of its parent.
 
 This step is done when each behavior has an evidence and each step serves a behavior.
@@ -114,6 +119,8 @@ This is a session boundary.
 Each step commit is a session boundary.
 
 Use any skill that fits a step, such as a design, test-driven development or debugging skill.
+
+Steps that change separate files or separate repos can run at the same time through [delegation](#delegation).
 
 If the work shows that the blueprint is wrong:
 
@@ -164,6 +171,7 @@ Sort each finding:
 
 - **Defect**: an in-scope problem with a concrete failure. Fix it.
 - **Decision**: a choice that only the user can make. Ask the user. Record the answer in **Decisions**.
+  If the user delegated such choices, decide. Record the choice as delegated.
 - **Backlog**: an improvement outside the scope, or a finding with no concrete failure. Add it to **Backlog**. It stays out of this blueprint, unless the user adds it to the scope.
 
 Log each round in **Review log** in one line: the subject, the kind, the reviewer, the count of each tag and the count of defects that led to a fix. These counts show whether the reviews pay off.
@@ -188,6 +196,55 @@ Append the section [Evidence](#evidence) to the instruction as the evidence rule
 Give a delta-round reviewer the fixes and this instruction. Give the fixes as a commit range or as a list of the blueprint edits:
 
 > Check these fixes. Find defects in each fix and in the parts of the subject that the fixes affect. Write the findings in the same format.
+
+## Spike
+
+A spike is a step that answers one question before the steps that depend on the answer. An example is whether a tool runs in a given environment.
+
+Write these parts in the step before the user approves the blueprint:
+
+- **Pass criteria**: results that you can observe, such as an exit status, an output line or a measured value.
+- A **time box**.
+- A **fallback**: the change to the steps and the behaviors that applies when the spike fails.
+
+Then run the spike:
+
+1. Keep the spike files outside the repo.
+2. Judge the results against the pass criteria. If a criterion fails or the time box ends, take the fallback.
+3. Record the verdict and each measured value below the step.
+4. Apply the fallback to the blueprint. The approved blueprint holds it, so it needs no second approval.
+
+A failed spike without a fallback shows that the blueprint is wrong. Fix the blueprint as [Implement](#4-implement) describes.
+
+## Delegation
+
+A **delegate** is a subagent or a second agent runtime that does one step. Delegates can work at the same time on separate repos or in separate Git worktrees.
+
+The main session is the **one writer** of the blueprint file. A delegate reads the blueprint and writes one **result file**, `.blueprints/<slug>.results/<step>.md`.
+
+Give each delegate these items:
+
+- The step and the path of the blueprint file.
+- The files or the repo that the step changes.
+- The path of its result file.
+- The limits of the work, such as the approval that a push needs.
+
+The result file holds these items:
+
+- The commits.
+- Each evidence command that the delegate ran, with its output.
+- Each choice that the delegate made, with its reason.
+- The open problems and the backlog items.
+
+When a delegate ends:
+
+1. Read its result file.
+2. **Sample** the result yourself. Run the evidence of the step, and check one claim of each kind against Git or the files.
+3. If the sample fails, fix the work or send it back. Leave the step unchecked.
+4. Merge the result file into the blueprint: results into **Behaviors**, choices into **Decisions** and findings into **Backlog**. Merge each item one time.
+5. Check the step off.
+
+A report from a delegate is a claim. Only your own sample makes it evidence.
 
 ## Session boundaries
 
@@ -234,4 +291,4 @@ Run Codex through the `codex:codex-rescue` subagent. Pass `--model <model> --eff
 - **Delegated work**:
   1. Ask for a write run for one blueprint step.
   2. Give the step, the blueprint file path and the files that the step changes.
-  3. Check the result against the step and its evidence before you check the step off.
+  3. Give the path of the result file, and check the result as [Delegation](#delegation) describes.
