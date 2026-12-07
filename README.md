@@ -1,6 +1,6 @@
 # skills
 
-Agent skills for Claude Code and Codex: behavior-first blueprints, repository docs and agent preferences.
+Agent skills for Claude Code and Codex: behavior-first blueprints, repository docs, demo recordings and agent preferences.
 
 [![Validate](https://github.com/abnertu/skills/actions/workflows/validate-skills.yml/badge.svg?branch=main)](https://github.com/abnertu/skills/actions/workflows/validate-skills.yml?query=branch%3Amain)
 
@@ -15,6 +15,7 @@ Agent skills for Claude Code and Codex: behavior-first blueprints, repository do
 | Skill | Purpose |
 | --- | --- |
 | [`blueprint`](skills/blueprint/SKILL.md) | Write the behaviors of a change and their evidence first, then build it until all evidence passes |
+| [`record-demo`](skills/record-demo/SKILL.md) | Record a README GIF or screenshot of real behavior, in a disposable environment and from a pushed commit |
 | [`setup-agent-prefs`](skills/setup-agent-prefs/SKILL.md) | Apply abnertu's preferences to Claude Code and Codex |
 | [`setup-repo-docs`](skills/setup-repo-docs/SKILL.md) | Write a repo's user-facing `README.md` and agent-facing `AGENTS.md` |
 
@@ -61,6 +62,13 @@ For `setup-repo-docs`, append a mode. Optionally, append a README language. With
 | --- | --- |
 | Claude Code | `/abnertu-skills:setup-repo-docs optimize English` |
 | Codex | `$setup-repo-docs optimize English`, or pick it from `/skills` |
+
+For `record-demo`, append the story to show. Without it, the skill proposes the main workflow of the README:
+
+| Agent | Command |
+| --- | --- |
+| Claude Code | `/abnertu-skills:record-demo build, deploy and show an empty plan` |
+| Codex | `$record-demo build, deploy and show an empty plan`, or pick it from `/skills` |
 
 ## License
 
