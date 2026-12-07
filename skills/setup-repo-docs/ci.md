@@ -39,6 +39,7 @@ In `optimize` mode, keep an existing CI layout that implements the same rule.
       - when: on_success
   ```
 - A job's own `rules` replace the inherited `rules`. Start such a job's `rules` with `- !reference [.skip_tag_pipeline, rules]`. Never reference `.branch_pipeline_only` there: its last rule matches before the job's own rules.
+- In a job with `rules: changes`, list each local file that the job uses through `include` or `extends`. A change to one of them then starts the job.
 - Run release jobs only with `if: $CI_COMMIT_TAG =~ <tag-pattern>`.
 - Set `GIT_DEPTH: "0"` in release jobs. A tag pipeline fetches only the tag, so fetch `$CI_DEFAULT_BRANCH` before the ancestry check.
 - Protect the release tag pattern. Protected variables reach only protected refs.
