@@ -1,8 +1,14 @@
 # skills
 
-Personal agent skills. Each skill is a `SKILL.md` that Claude Code and other agents load.
+Agent skills for Claude Code and Codex: behavior-first blueprints, repository docs and agent preferences.
 
 [![Validate](https://github.com/abnertu/skills/actions/workflows/validate-skills.yml/badge.svg?branch=main)](https://github.com/abnertu/skills/actions/workflows/validate-skills.yml?query=branch%3Amain)
+
+## What it does
+
+- Each skill is one `SKILL.md` file that the agent loads when you invoke the skill.
+- One plugin, `abnertu-skills`, installs all skills in Claude Code and in Codex.
+- Each skill runs only when you invoke it. The agent does not start one by itself.
 
 ## Skills
 
@@ -30,12 +36,21 @@ codex plugin add abnertu-skills@abnertu
 
 ## Usage
 
-1. Invoke a skill by its name.
-2. For `blueprint`, append the task.
-3. For `blueprint`, append `codex` to use Codex for reviews and delegated work.
-4. To continue a blueprint in a new session, in either runtime, invoke `blueprint` with the same task.
+Invoke a skill by its name:
 
-Codex use needs Claude Code with [codex-plugin-cc](https://github.com/openai/codex-plugin-cc).
+| Agent | Command |
+| --- | --- |
+| Claude Code | `/abnertu-skills:blueprint add a retry to the upload` |
+| Codex | `$blueprint add a retry to the upload`, or pick it from `/skills` |
+
+For `blueprint`:
+
+- Append the task.
+- Append `codex` to use Codex for reviews and delegated work.
+- Append nothing or `status` to list the open blueprints.
+- To continue a blueprint in a new session, in either runtime, invoke `blueprint` with the same task.
+
+The `codex` option needs Claude Code with [codex-plugin-cc](https://github.com/openai/codex-plugin-cc).
 
 For `setup-repo-docs`, append a mode. Optionally, append a README language. Without it, the skill keeps the language of the existing README:
 
@@ -46,3 +61,7 @@ For `setup-repo-docs`, append a mode. Optionally, append a README language. With
 | --- | --- |
 | Claude Code | `/abnertu-skills:setup-repo-docs optimize English` |
 | Codex | `$setup-repo-docs optimize English`, or pick it from `/skills` |
+
+## License
+
+[MIT](LICENSE)
