@@ -17,7 +17,7 @@ Agent skills for Claude Code and Codex: behavior-first blueprints, repository do
 | [`blueprint`](skills/blueprint/SKILL.md) | Write the behaviors of a change and their evidence first, then build it until all evidence passes |
 | [`record-demo`](skills/record-demo/SKILL.md) | Record a README GIF or screenshot of real behavior, in a disposable environment and from a pushed commit |
 | [`setup-agent-prefs`](skills/setup-agent-prefs/SKILL.md) | Apply abnertu's preferences to Claude Code and Codex |
-| [`setup-repo-docs`](skills/setup-repo-docs/SKILL.md) | Write a repo's user-facing `README.md` and agent-facing `AGENTS.md` |
+| [`setup-repo-docs`](skills/setup-repo-docs/SKILL.md) | Write a repo's user-facing `README.md` and agent-facing `AGENTS.md`, and set its description, topics and license |
 
 ## Install
 

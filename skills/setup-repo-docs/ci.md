@@ -48,6 +48,7 @@ In `optimize` mode, keep an existing CI layout that implements the same rule.
 
 ````markdown
 - Run the checks in a workflow on `pull_request` and on `push` to branches.
+- In a workflow with a `paths` filter, include each local action and each reusable workflow that the workflow uses. A change to one of them then starts the workflow.
 - Run the release in a separate workflow on `push` of tags that match `<tag-pattern>`. GitHub tag filters are globs, such as `[0-9]+.[0-9]+.[0-9]+` and `[0-9]+.[0-9]+.[0-9]+-*`.
 - Check out release jobs with `fetch-depth: 0`, so that the ancestry check sees the default branch.
 - Keep release secrets in an environment that allows only the release tags. Protect the tags with a tag ruleset.

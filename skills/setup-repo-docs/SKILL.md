@@ -1,6 +1,6 @@
 ---
 name: setup-repo-docs
-description: Write a repo's README.md (user-facing) and AGENTS.md (agent-facing). Append a mode (`rewrite` or `optimize`) and optionally a README language, e.g. `optimize 中文`.
+description: Write a repo's README.md (user-facing) and AGENTS.md (agent-facing), verify the README claims, and set the repository description, topics and license. Append a mode (`rewrite` or `optimize`) and optionally a README language, e.g. `optimize 中文`.
 argument-hint: "[rewrite|optimize] [language]"
 disable-model-invocation: true
 ---
@@ -21,7 +21,9 @@ Read the mode and the language from the text after the skill name. If a value is
 
 1. Read the package manifest, such as `package.json`, `pyproject.toml` or `Cargo.toml`. Lockfiles and CI files are not manifests.
 2. Read the existing docs, the CI config and the entry points.
-3. Collect what the project is, how to install it and how to use it.
+3. Read the repository metadata as [`metadata.md`](metadata.md) describes.
+4. Note each image and recording in the README, and whether it shows the current behavior.
+5. Collect what the project is, how to install it and how to use it.
 
 Identify the host from `git remote get-url origin`. It is GitHub or GitLab, either gitlab.com or a self-hosted instance. A `.gitlab-ci.yml` also signals GitLab. Note the owner or namespace, the project name and the default branch. GitLab namespaces can contain subgroups. If there is no remote, or the host is neither, ask the user.
 
@@ -60,6 +62,7 @@ This step is done when all of these are true:
 - You can name the host, the namespace, the project and the default branch.
 - Each candidate fact has a source: a `file:line`, a commit or the user.
 - Each named project has a relation.
+- You know the current description, topics and license of the repo.
 
 ## 3. Plan the other docs
 
@@ -81,7 +84,9 @@ Rewrite the wording of each other doc to the writing rules in the template's `##
 - Measured data and release history.
 - Generated files, such as a changelog that a tool builds from commits.
 
-This step is done when each doc has a kind and a planned action.
+Plan the description, the topics, the license and the archive of a replaced repo with [`metadata.md`](metadata.md).
+
+This step is done when each doc has a kind and a planned action, and each metadata item has a planned value.
 
 ## 4. Draft `README.md`
 
@@ -97,6 +102,11 @@ Write for a reader who decides whether to use the project, and then uses it:
 - Show command output, if any, in a separate code block.
 
 Add a section only when users need it, such as configuration or supported platforms. Put the contributor workflow in `AGENTS.md`.
+
+- When the repo generates a reference, link to it. A copied table goes stale.
+- Add a license line only when a license file exists.
+- Leave the media to the `record-demo` skill. Keep an existing image or recording that still shows the current behavior.
+- If the README needs a new or a replaced recording, tell the user to run `record-demo`.
 
 Name a project only from the side that depends on it:
 
@@ -175,6 +185,7 @@ Start from the template below. Keep each section, also the sections that the rep
 - A tag pipeline uses the CI config of the tagged commit. Merge a CI change to the default branch before you tag.
 - After you change these rules, audit the repo against them.
 - Validate changes locally. Then verify the required CI on the pushed commit.
+- Set a time limit for each job, such as `timeout-minutes` or `timeout`.
 - Report each uncovered contract and each unavailable check.
 
 ## Docs
@@ -218,7 +229,15 @@ This step is done when each template rule is present, or a repo convention repla
    - Each action from step 3 is done.
    - The docs name no consumer, and each shared task has one owner.
 
-3. Verify each badge as [`badges.md`](badges.md) describes.
+3. Verify each README claim against the repo:
+
+   - Run each README command in a temporary directory, from a new clone.
+   - Run a command that changes the system in a disposable environment, such as a container.
+   - Compare each inventory and each table with the code that defines it.
+   - Compare each default value, name and path with its source.
+   - Fix each false claim. List each claim that you could not verify for the report.
+
+4. Verify each badge as [`badges.md`](badges.md) describes.
 
 ## 7. Write and commit
 
@@ -228,12 +247,20 @@ To create, move or delete any other file, get approval in each mode. List each f
 
 After a move, merge or deletion, search the repo for links to the old paths and anchors. Fix those links.
 
+When a heading moves or goes, its anchor dies in other repos too:
+
+1. Search each consumer repo from the survey for links to the old anchor, such as `<repo>#<anchor>`.
+2. Report each link that you find. A link check inside one repo cannot see it.
+3. Fix a link in a consumer repo only after the user approves, and by that repo's rules.
+
 1. Run `git diff --check`.
 2. Run the checks that the repo's `AGENTS.md` prescribes for doc changes. If it names none, run its general validation.
 3. Fix the failures.
 
-4. Use a Conventional Commits `docs:` message, or the repo's own convention in `optimize` mode.
-5. Commit all changes in one commit.
-6. Push only after the user approves.
+4. Commit the license file and the manifest's license field in one commit.
+5. Commit the docs in a second commit, with a Conventional Commits `docs:` message.
+6. In `optimize` mode, the repo's own commit convention replaces these messages.
+7. Push only after the user approves.
+8. Apply the metadata edits after the user approves them, as [`metadata.md`](metadata.md) describes. Then verify them.
 
-Report the commit, the badge results, the fact sources and the problems that you noted in the other docs. List each consumer mention that you removed. The user can then document the boundary in that consumer's repo.
+Report the commits, the metadata results, the badge results, the fact sources and the problems that you noted in the other docs. List each claim that you could not verify and each dead link in a consumer repo. List each consumer mention that you removed. The user can then document the boundary in that consumer's repo.

@@ -54,6 +54,7 @@
 - Count a missing prerequisite or skipped required coverage as a failure.
 - After you change these rules, audit the repo against them.
 - Validate changes locally. Then verify the required CI on the pushed commit.
+- Set a time limit for each job, such as `timeout-minutes` or `timeout`.
 - Report each uncovered contract and each unavailable check.
 
 ## Docs
