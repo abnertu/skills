@@ -32,10 +32,22 @@ Record in a **disposable** environment: a container, a virtual machine, a hosted
 
 - The environment keeps each change inside itself. The host gets no package, no service change and no privileged command.
 - Give it a neutral account and hostname, such as `demo`. Then the output needs no redaction.
-- Run the real program in it. A fake command, a stub that prints a result and edited output are not real.
+- Run the real program in it. A fake command, a stub that prints a result and edited output are not real. An external service can get a [stand-in](#a-stand-in).
 - An environment can lack a part, as a container lacks a kernel. Keep the output that reports this part off camera.
-- State each such limit in the caption or in the recorder's README.
+- State each such limit in the recorder's README. State it in the [caption](#the-caption) too only when its absence misleads the reader.
 - Pin the recording tools through the repo's lock file or a fixed revision.
+
+## A stand-in
+
+A stand-in replaces an external service in the environment. Use a stand-in only when all of these are true:
+
+- The service is not the subject of the story, and it cannot run in the environment.
+- The stand-in is a real server, and the program speaks the real protocol of the service to it.
+- No beat shows an answer of the stand-in as a result of the service. A beat that needs the service stays out of the story.
+- The [caption](#the-caption) names the stand-in and the action that does not run. A reader otherwise takes the stand-in for the service.
+- The recorder's README states what the stand-in answers.
+
+Example: in gitlab-runnerctl, a local HTTPS server with a real certificate chain stands in for GitLab. The status shows `registration=absent`, and the caption states that no registration runs.
 
 ## 2. Spike
 
@@ -98,7 +110,13 @@ The gate follows these rules:
 
 Then publish the recorder:
 
-1. Write the recorder's README: the requirements, the command, the hidden setup and the limits of the environment.
+1. Write the recorder's README. It states these facts:
+   - The requirements.
+   - The command.
+   - The hidden setup.
+   - The limits of the environment.
+   - Each speed factor other than 1.
+   - Each [stand-in](#a-stand-in) and what it answers.
 2. Probe both refusals in a throwaway clone. With an untracked file, the recorder must fail. With a commit that is not pushed, it must fail.
 3. Run the repo's checks.
 4. Commit the recorder, the tapes and the fixtures as one unit. Follow the repo's commit rules.
@@ -117,7 +135,7 @@ This step is done when both probes fail without a media change, and CI passes on
    - Each line of a beat is on the screen, and no line is cut off.
    - No frame shows an identifier of the gate or a `-dirty` revision.
 5. If a frame fails, fix the recorder, push it and record again. Never edit a frame or the output.
-6. Add the media to the README with a one-line caption. The caption states each speed factor and each limit of the environment.
+6. Add the media to the README and to each other doc that shows it. Write each caption to the rule of [the caption](#the-caption).
 7. Commit the media. Write `Recorded from commit <sha>.` in the commit body, with the commit that the recorder ran from.
 8. Push after the user approves. This is the second push.
 9. Verify that CI passes, and that the host serves the media at the README's URL.
@@ -134,6 +152,21 @@ This step is done when each gate passed in the published run, you viewed the fra
 
 Report the two commits, the CI results, the measured size and duration of each asset, and each fallback that you took.
 
+## The caption
+
+This rule applies to each doc that shows the media, such as the README or a guide.
+Show the media without a link to the recorder. The recorder's README states the method and each fact below.
+The caption states one of these facts only when its absence misleads the reader:
+
+- A speed factor other than 1.
+- A limit of the environment.
+- A hidden preparation that makes a visible command faster.
+- A [stand-in](#a-stand-in) and the action that does not run. Its absence always misleads, so the caption always states it.
+
+Real speed needs no statement, because a reader expects it.
+A sentence that describes what the media shows is content of the doc, and this rule does not limit it.
+Example: a reader takes a container for a booted machine. So the nacre caption states that the container has no kernel of its own.
+
 ## Pitfalls
 
 - **Palette**: `palettegen` with `stats_mode=diff` counts only pixels that change. With few colors, the colors of static lines turn gray. Use `palettegen=max_colors=256:stats_mode=full` with `paletteuse=dither=none:diff_mode=rectangle`.
@@ -142,6 +175,6 @@ Report the two commits, the CI results, the measured size and duration of each a
 - **Scenes**: change the speed of a whole scene only, with one tape for each scene. Multiply the typing delay and each sleep by the same factor. Join the scene GIFs, not MP4 files.
 - **Fresh clone**: a worktree can hold untracked agent files, and a private `HOME` hides the global ignore file that covers them. Record from the fresh clone, and run the clean-tree check before you set the private environment.
 - **Clone on tmpfs**: `git clone --local` fails across file systems. Use `--no-hardlinks`.
-- **Still screens**: run a slow preparation, such as a download, in the hidden setup. State it in the recorder's README.
+- **Still screens**: run a slow preparation, such as a download, in the hidden setup. State it in the recorder's README. When it makes a visible command faster, state it in the caption too only when its absence misleads the reader.
 - **Waits**: wait for the prompt or for screen text after a command with a variable run time. A fixed sleep cuts the output or wastes the budget.
 - **Order of tape lines**: the hidden line that enters the environment comes before each visible typed line. Then no visible command runs on the host.
