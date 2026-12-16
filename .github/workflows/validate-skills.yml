@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate_skills:
-    name: Validate Skill Metadata and Sentence Checks
+    name: Validate Skill Metadata and Checker Scripts
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -30,3 +30,6 @@ jobs:
 
       - name: Test Sentence Checker
         run: '"$RUNNER_TEMP/venv/bin/python" tests/test_check_sentences.py -v'
+
+      - name: Test Template Checker
+        run: '"$RUNNER_TEMP/venv/bin/python" tests/test_check_template.py -v'

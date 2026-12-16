@@ -5,7 +5,7 @@ argument-hint: "[rewrite|optimize] [language]"
 disable-model-invocation: true
 ---
 
-Write `README.md` for users and `AGENTS.md` for agents in the current repo. Reconcile the other docs with them.
+Write `README.md` for users and `AGENTS.md` for agents in the current repo. Reconcile the other docs with them. `<skill-dir>` is the directory of this `SKILL.md`.
 
 ## 1. Settle the mode and README language
 
@@ -24,8 +24,14 @@ Read the mode and the language from the text after the skill name. If a value is
 3. Read the repository metadata as [`metadata.md`](metadata.md) describes.
 4. Note each image and recording in the README, and whether it shows the current behavior.
 5. Collect what the project is, how to install it and how to use it.
+6. Collect the secrets that the repo reads or stores, and the commands that validate each kind of change.
 
 Identify the host from `git remote get-url origin`. It is GitHub or GitLab, either gitlab.com or a self-hosted instance. A `.gitlab-ci.yml` also signals GitLab. Note the owner or namespace, the project name and the default branch. GitLab namespaces can contain subgroups. If there is no remote, or the host is neither, ask the user.
+
+Settle each condition of [`agents-template.md`](agents-template.md) from the files, as its table says. Record the source of each value: a file, a tag or the remote URL. Ask about each of `releases` and `ci` that the files leave false. Ask in one question, only in these cases:
+
+- The repo has no docs yet.
+- Its docs name a release or a CI that does not exist yet.
 
 Dig for `AGENTS.md` facts: unwritten conventions, gotchas and the reasons behind choices. Look in these places:
 
@@ -60,6 +66,7 @@ This step is done when all of these are true:
 - You can state the project's purpose in one sentence.
 - You can name the install and usage commands from the files. Ask the user for what the files do not settle, as in a new repo.
 - You can name the host, the namespace, the project and the default branch.
+- Each condition of the template has a value and a source.
 - Each candidate fact has a source: a `file:line`, a commit or the user.
 - Each named project has a relation.
 - You know the current description, topics and license of the repo.
@@ -77,7 +84,7 @@ Sort each other doc into one kind and plan its action:
 
 Everyday readers skip some sections completely. Move such a section from the README or `AGENTS.md` to `docs/` and leave a one-line link.
 
-Rewrite the wording of each other doc to the writing rules in the template's `## Docs` section. Change only the wording and the list format, not the facts or the rules. Keep these parts unchanged:
+Rewrite the wording of each other doc to the writing rules in the `## Docs` block of [`agents-template.md`](agents-template.md). Change only the wording and the list format, not the facts or the rules. Keep these parts unchanged:
 
 - Headings, because links point to their anchors.
 - Code blocks, and text that tests or tools read.
@@ -117,113 +124,52 @@ Name a project only from the side that depends on it:
 For a non-English README:
 
 1. Write the English draft.
-2. Translate it as the template's `## Docs` section describes.
+2. Translate it as the `## Docs` block of [`agents-template.md`](agents-template.md) describes.
 3. Write only the translation to the repo.
 
 This step is done when each command and path in the draft comes from the survey.
 
 ## 5. Draft `AGENTS.md`
 
-Start from the template below. Keep each section, also the sections that the repo does not use yet: each one sets the rule for later. In `optimize` mode, a conflicting repo convention replaces the template rule.
+Start from the blocks in [`agents-template.md`](agents-template.md). Apply each block whose conditions are all true. In `optimize` mode, a conflicting repo convention replaces the template rule.
+
+Compare an existing `AGENTS.md` with the template through the checker, not by a read against the template:
+
+```sh
+python3 <skill-dir>/scripts/check-template.py --with <conditions> AGENTS.md
+```
+
+`<conditions>` lists each true condition other than `always`. The checker lists each applicable rule that the file lacks or words differently after its first sentence. It also lists each rule that the file holds from a block whose condition is false.
+
+- Give each rule that a repo convention replaces an entry in the conflict list, with the repo line.
+- In `optimize` mode, remove each line of a block whose condition is false. Keep such a line when it adds something specific to the repo, and name it in the conflict list. The checker misses a line whose first sentence differs, so also read the file once by subject.
+- Keep the heading of such a section while a repo line stays under it. Remove the heading with its last line.
+- Name each block that you left out, with its condition, in the report. The user then runs this skill again when the condition becomes true.
 
 - Add the confirmed repo facts that an agent cannot find by looking.
+- When the survey has the reason of a confirmed repo rule, write the reason in the same list item.
 - Leave out a line that only restates the manifest, the config or the directory layout. Keep a line that adds a reason, an intent or a prohibition. In `rewrite` mode, apply this rule to the existing lines too.
 - Move each existing record to its source, in both modes. List each move in the report.
-- Add the shared naming rules and the repo's host block from [`ci.md`](ci.md) to `## CI`.
-- Record the ownership boundary. State which tasks the repo leaves to its users, or which dependency owns each shared task.
-- Put a fact about Git, releases, tests or CI in that section. Group the other facts under `##` headings by topic. Existing lines and sections keep their place.
+- Fill the slots of the template. In `## Ownership`, state what the repo leaves to the projects that use it, or which dependency owns each shared task.
+- Put a fact about Git, releases, tests or CI in that section. Group the other facts under `##` headings by topic. Existing lines and sections keep their place, except for the moves that this step names. A line that a slot holds moves into that slot. A line that an answer of the user makes false gets the corrected fact. Change only its false part. List each repo line that you move or correct in the conflict list.
 - Under `## Docs`, give one pointer to each doc that an agent needs, other than `README.md`. A directory of similar guides gets one pointer. Example: `Read docs/architecture.md before you change module boundaries.` Move such pointers to `## Docs` from other parts of the file.
 - Put the sources in your report to the user, not in the file.
 
-```markdown
-# AGENTS Instructions
-
-## Git
-
-- Write commits in [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) format.
-- Start the type, the scope and the description in lowercase. Keep the case of code identifiers and proper nouns.
-- For a non-trivial change, write a commit body that explains why.
-- Mark a breaking change with `!` and a `BREAKING CHANGE:` footer.
-- Author commits as the user alone. Add no agent trailers or links, such as `Co-Authored-By` or a session URL.
-- Commit as the plan progresses.
-- Before you push, squash related commits into one commit to keep the history clean.
-- Push only after the user approves that push.
-
-## Releases
-
-- Version releases with [Semantic Versioning 2.0.0](https://semver.org/).
-- Name each release tag with the bare version, such as `1.2.3`. If the repo already uses a tag prefix, such as `v`, keep it.
-- When you create a changelog, use [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) format. Keep the format of an existing changelog.
-- Release in this order:
-  1. Update the version files and the changelog in one commit, such as `chore(release): prepare 1.2.3`.
-  2. Push the commit to the default branch.
-  3. Wait until the branch pipeline of that commit passes.
-  4. Tag that commit with an annotated tag: `git tag -a 1.2.3 -m "Release 1.2.3" <commit>`. Tag a release candidate as `1.2.3-rc.1`.
-  5. Push the tag alone: `git push origin 1.2.3`. The tag pipeline creates the release and publishes any package.
-- Push the commit and the tag in separate pushes. Do not use `git push --follow-tags`. One push starts two overlapping pipelines, and a single runner queues the tag pipeline.
-
-## Tests
-
-- Add a test to the repo only when it guards behavior that no existing test covers.
-- The test must fail when that behavior breaks. Weigh this before you add each test.
-- Run throwaway tests freely to check your work.
-- Keep throwaway tests out of the repo unless they meet the bar above.
-
-## CI
-
-- Keep a CI check only when it catches a concrete failure that no existing check covers.
-- Identify that failure before you add or keep the check.
-- Apply the test rules to CI checks too.
-- Run the repo's entry points against real inputs or isolated fixtures.
-- Reject duplicate checks, source-text assertions, copied inventories and checks that only prove that a command or file exists.
-- Propagate command failures.
-- Count a missing prerequisite or skipped required coverage as a failure.
-- Run the checks in branch and pull request pipelines, never in tag pipelines. A tag pipeline builds and smoke-tests any package, publishes it, and then creates the release.
-- Start each release job with a check that the tagged commit is on the default branch.
-- Match release jobs to the tag format of the version, such as `/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/`.
-- Protect the release tags. Only protected refs can read the release credentials.
-- A tag pipeline uses the CI config of the tagged commit. Merge a CI change to the default branch before you tag.
-- After you change these rules, audit the repo against them.
-- Validate changes locally. Then verify the required CI on the pushed commit.
-- Set a time limit for each job, such as `timeout-minutes` or `timeout`.
-- Report each uncovered contract and each unavailable check.
-
-## Docs
-
-- Keep each doc concise and plain. Each sentence must carry information.
-- Write only standing rules in `AGENTS.md`. A standing rule changes how an agent does later, unrelated tasks.
-- Record a fact about one place or one failure at its source: a code comment, a test, a commit body, an ADR or an issue.
-- Write English docs in US English, to the [ASD-STE100](https://www.asd-ste100.org/) writing rules:
-  - Give one instruction in each sentence.
-  - Write instructions in the imperative and in the active voice.
-  - Use one word for one meaning, and one meaning for one word.
-  - An instruction has 20 words or fewer. A description has 25 words or fewer.
-- Review each sentence over these limits. Split it if it holds more than one instruction or fact.
-- Use a numbered list for three or more instructions in a fixed order, also across sentences.
-- Write a set of full-sentence items, or of more than five items, as a bullet list. Otherwise, the set can stay in one sentence, even when the sentence is over the limits.
-- Write a non-English doc in two passes:
-  1. Write an English draft to these rules.
-  2. Translate the draft:
-     1. Keep its sentence boundaries and one term for each concept.
-     2. Keep commands, paths and code unchanged.
-     3. Use the natural word order of the target language.
-```
-
-This step is done when each template rule is present, or a repo convention replaces it in `optimize` mode. Each added fact must be confirmed.
+This step is done when the checker, run on the draft, lists only the rules that the conflict list names. Each added fact must be confirmed.
 
 ## 6. Review
 
-1. Run `python3 <skill-dir>/scripts/check-sentences.py FILE...` on each English doc that you drafted or rewrote. `<skill-dir>` is the directory of this `SKILL.md`. For a translated doc, check its English draft in a temporary file outside the repo. The script lists the sentences over 20 words.
+1. Run `python3 <skill-dir>/scripts/check-sentences.py FILE...` on each English doc that you drafted or rewrote. For a translated doc, check its English draft in a temporary file outside the repo. The script lists the sentences over 20 words.
 
 2. Read the drafts again and check these points:
 
    - Each sentence carries information.
    - Each sentence in the script output is a description of 25 words or fewer, or a set of five or fewer items. Split the others.
-   - Each draft obeys the other writing rules in the template's `## Docs` section.
+   - Each draft obeys the other writing rules in the `## Docs` block of the template.
    - README commands, invocations and output follow the formatting rules in step 4.
    - A prohibition that only repeats the positive instruction before it is deleted. A prohibition stays when it names a case or an item that the instruction does not name.
    - The README is in the settled language. A translation reads naturally and uses one term for each concept.
-   - `AGENTS.md` holds each template rule or its repo replacement, and the host lines from `ci.md`.
+   - The checker, run on the `AGENTS.md` draft, lists only the rules that the conflict list names.
    - `AGENTS.md` holds no record.
    - The doc pointers are under `## Docs`.
    - Each action from step 3 is done.
@@ -263,4 +209,4 @@ When a heading moves or goes, its anchor dies in other repos too:
 7. Push only after the user approves.
 8. Apply the metadata edits after the user approves them, as [`metadata.md`](metadata.md) describes. Then verify them.
 
-Report the commits, the metadata results, the badge results, the fact sources and the problems that you noted in the other docs. List each claim that you could not verify and each dead link in a consumer repo. List each consumer mention that you removed. The user can then document the boundary in that consumer's repo.
+Report the settled conditions with their sources and the blocks that step 5 left out. Report the commits, the metadata results, the badge results, the fact sources and the problems that you noted in the other docs. List each claim that you could not verify and each dead link in a consumer repo. List each consumer mention that you removed. The user can then document the boundary in that consumer's repo.
