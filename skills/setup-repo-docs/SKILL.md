@@ -110,7 +110,7 @@ Write for a reader who decides whether to use the project, and then uses it:
 
 Add a section only when users need it, such as configuration or supported platforms. Put the contributor workflow in `AGENTS.md`.
 
-- When the repo generates a reference, link to it. A copied table goes stale.
+- When the repo generates a reference, link to it. A copied table goes stale. When it has no generator, propose the `code-quality` skill in the report.
 - Add a license line only when a license file exists.
 - Leave the media to the `record-demo` skill. Keep an existing image or recording that still shows the current behavior.
 - If the README needs a new or a replaced recording, tell the user to run `record-demo`.

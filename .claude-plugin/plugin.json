@@ -1,6 +1,6 @@
 {
   "name": "abnertu-skills",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "abnertu's agent skills.",
   "author": {
     "name": "abnertu",
@@ -10,6 +10,7 @@
   "license": "MIT",
   "skills": [
     "./skills/blueprint",
+    "./skills/code-quality",
     "./skills/record-demo",
     "./skills/setup-agent-prefs",
     "./skills/setup-repo-docs"

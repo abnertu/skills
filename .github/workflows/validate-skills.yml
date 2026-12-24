@@ -33,3 +33,6 @@ jobs:
 
       - name: Test Template Checker
         run: '"$RUNNER_TEMP/venv/bin/python" tests/test_check_template.py -v'
+
+      - name: Test Blank Line Checker
+        run: '"$RUNNER_TEMP/venv/bin/python" tests/test_blank_lines.py -v'
