@@ -1,6 +1,7 @@
 """Check the blank-line rules through the CLI of the checker."""
 
 import pathlib
+import os
 import subprocess
 import sys
 import tempfile
@@ -132,6 +133,64 @@ BROKEN = [
         """,
     ),
     (
+        "a second fmt: off, and brackets that reach the margin",
+        """\
+        def f():
+            # fmt: off
+            x = [
+        1, 2]
+            if a:
+                b()
+            c()
+
+        # fmt: off
+        if a:
+            b()
+        c()
+        # fmt: on
+        if a:
+            b()
+        c()
+        """,
+        [16],
+        """\
+        def f():
+            # fmt: off
+            x = [
+        1, 2]
+            if a:
+                b()
+            c()
+
+        # fmt: off
+        if a:
+            b()
+        c()
+        # fmt: on
+        if a:
+            b()
+
+        c()
+        """,
+    ),
+    (
+        "a marker on its own line is a comment",
+        """\
+        if a:
+            b()
+        # blank-lines: skip
+        c()
+        """,
+        [3],
+        """\
+        if a:
+            b()
+
+        # blank-lines: skip
+        c()
+        """,
+    ),
+    (
         "fmt: on belongs to its region",
         """\
         # fmt: off
@@ -240,6 +299,23 @@ class BlankLinesTests(unittest.TestCase):
         found = {line.split(":")[0] for line in result.stdout.splitlines()}
         self.assertEqual(found, {f"{self.root}/one.py", f"{self.root}/deep/two.py"})
 
+    def test_directory_in_a_worktree_follows_git(self):
+        source = "if a:\n    b()\nc()\n"
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        (self.root / ".gitignore").write_text("venv/\n")
+        for name in (".github/one.py", "venv/two.py"):
+            path = self.root / name
+            path.parent.mkdir()
+            path.write_text(source)
+
+        result = self.run_checker(self.root)
+        found = {line.split(":")[0] for line in result.stdout.splitlines()}
+        self.assertEqual(found, {f"{self.root}/.github/one.py"})
+
+        # A Git failure must not widen the file set without a message.
+        (self.root / ".git/HEAD").unlink()
+        self.assertEqual(self.run_checker(self.root).returncode, 2)
+
     def test_an_error_changes_no_file(self):
         source = "if a:\n    b()\nc()\n"
         self.path.write_text(source)
@@ -252,7 +328,15 @@ class BlankLinesTests(unittest.TestCase):
         read_only.write_text(source)
         read_only.chmod(0o444)
 
-        for bad in (broken, self.root / "missing.py", empty, read_only):
+        mixed = self.root / "mixed.py"
+        mixed.write_bytes(b"if a:\r    b()\rc()\n")
+
+        bad_paths = [broken, self.root / "missing.py", empty, mixed]
+        # Root can write a read-only file, so this is no error there.
+        if os.geteuid() != 0:
+            bad_paths.append(read_only)
+
+        for bad in bad_paths:
             with self.subTest(bad.name):
                 result = self.run_checker("--fix", self.path, bad)
                 self.assertEqual(result.returncode, 2)

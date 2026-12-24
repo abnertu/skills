@@ -11,6 +11,7 @@ below "# fmt: off", up to "# fmt: on" or the end of the block. It never removes
 a line.
 
 In a Git worktree, a directory stands for its files that Git does not ignore.
+Elsewhere, it stands for its files without the hidden ones.
 
 Exit status: 0 clean or fixed, 1 missing blank lines, 2 error.
 """
@@ -44,6 +45,7 @@ SKIP = re.compile(r"#\s*blank-lines:\s*skip\b")
 OFF = re.compile(r"#\s*(fmt:\s*off|yapf:\s*disable)\s*$")
 ON = re.compile(r"#\s*(fmt:\s*on|yapf:\s*enable)\s*$")
 LAYOUT = {
+    tokenize.ENCODING,
     tokenize.NL,
     tokenize.NEWLINE,
     tokenize.INDENT,
@@ -69,6 +71,8 @@ def read_comments(source: bytes) -> Comments:
     exempt: set[int] = set()
     region: tuple[int, int] | None = None
     last = 0
+    # A token inside brackets can have any column, so only the first one counts.
+    first = True
     for token in tokenize.tokenize(io.BytesIO(source).readline):
         line, column = token.start
         if token.type == tokenize.COMMENT:
@@ -76,20 +80,29 @@ def read_comments(source: bytes) -> Comments:
             if alone:
                 columns[line] = column
 
+            # A region ends with the block that holds it.
+            ended = region and first and alone and column < region[1]
+            if region and ended and OFF.match(token.string):
+                exempt.update(range(region[0], last + 1))
+                region = None
+
             if SKIP.search(token.string):
-                exempt.add(line)
-            elif alone and region is None and OFF.match(token.string):
+                if not alone:
+                    exempt.add(line)
+            elif alone and first and region is None and OFF.match(token.string):
                 region = (line, column)
             elif region and ON.match(token.string):
                 exempt.update(range(region[0], line + 1))
                 region = None
         elif token.type not in LAYOUT:
-            # A region ends with the block that holds it.
-            if region and column < region[1]:
+            if region and first and column < region[1]:
                 exempt.update(range(region[0], last + 1))
                 region = None
 
+            first = False
             last = token.end[0]
+        elif token.type == tokenize.NEWLINE:
+            first = True
 
     if region:
         exempt.update(range(region[0], last + 1))
@@ -114,8 +127,8 @@ def first_line(statement: ast.stmt) -> int:
 
 def missing_lines(source: bytes) -> list[int]:
     """Return each line that needs a blank line above it."""
-    if b"\r" in source and b"\n" not in source:
-        raise ValueError("line endings of CR only are not supported")
+    if re.search(rb"\r(?!\n)", source):
+        raise ValueError("a line ending of CR only is not supported")
 
     comments = read_comments(source)
     lines = source.splitlines()
@@ -155,26 +168,28 @@ def insert_lines(source: bytes, missing: list[int]) -> bytes:
 
 
 def below(directory: Path) -> list[Path]:
-    """Return the Python files below a directory, without ignored or hidden ones."""
-    command = ["git", "-C", str(directory), "ls-files", "-z", "-co"]
-    try:
-        listing = subprocess.run(
-            [*command, "--exclude-standard", "--", "*.py"],
-            capture_output=True,
-            check=True,
+    """Return the Python files below a directory."""
+    root = directory.resolve()
+    if not any((parent / ".git").exists() for parent in (root, *root.parents)):
+        return sorted(
+            file
+            for file in directory.rglob("*.py")
+            if not any(
+                part.startswith(".") for part in file.relative_to(directory).parts
+            )
         )
-        found = [
-            Path(os.fsdecode(name)) for name in listing.stdout.split(b"\0") if name
-        ]
-        found = [file for file in found if (directory / file).is_file()]
-    except (OSError, subprocess.CalledProcessError):
-        found = [file.relative_to(directory) for file in directory.rglob("*.py")]
 
-    return [
-        directory / file
-        for file in sorted(set(found))
-        if not any(part.startswith(".") for part in file.parts)
-    ]
+    command = ["git", "-C", str(directory), "ls-files", "-z", "-co"]
+    listing = subprocess.run(
+        [*command, "--exclude-standard", "--", "*.py"], capture_output=True
+    )
+    if listing.returncode:
+        raise ValueError(f"{directory}: {os.fsdecode(listing.stderr).strip()}")
+
+    names = {os.fsdecode(name) for name in listing.stdout.split(b"\0") if name}
+
+    # Git also lists a tracked file that is gone.
+    return [file for name in sorted(names) if (file := directory / name).is_file()]
 
 
 def python_files(paths: list[Path]) -> Iterator[Path]:
