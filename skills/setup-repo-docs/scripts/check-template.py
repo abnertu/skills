@@ -158,7 +158,7 @@ def parse_template(text):
             if line.startswith("Condition:"):
                 names = [name.strip() for name in line[len("Condition:") :].split(",")]
                 unknown = [
-                    name for name in names if name not in ("always",) + CONDITIONS
+                    name for name in names if name not in ("always", *CONDITIONS)
                 ]
                 if unknown or not names:
                     raise Refused(

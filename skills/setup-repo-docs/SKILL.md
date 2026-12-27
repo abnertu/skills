@@ -145,7 +145,6 @@ python3 <skill-dir>/scripts/check-template.py --with <conditions> AGENTS.md
 - In `optimize` mode, remove each line of a block whose condition is false. Keep such a line when it adds something specific to the repo, and name it in the conflict list. The checker misses a line whose first sentence differs, so also read the file once by subject.
 - Keep the heading of such a section while a repo line stays under it. Remove the heading with its last line.
 - Name each block that you left out, with its condition, in the report. The user then runs this skill again when the condition becomes true.
-
 - Add the confirmed repo facts that an agent cannot find by looking.
 - When the survey has the reason of a confirmed repo rule, write the reason in the same list item.
 - Leave out a line that only restates the manifest, the config or the directory layout. Keep a line that adds a reason, an intent or a prohibition. In `rewrite` mode, apply this rule to the existing lines too.
@@ -199,10 +198,11 @@ When a heading moves or goes, its anchor dies in other repos too:
 2. Report each link that you find. A link check inside one repo cannot see it.
 3. Fix a link in a consumer repo only after the user approves, and by that repo's rules.
 
+Then check, commit and publish the changes:
+
 1. Run `git diff --check`.
 2. Run the checks that the repo's `AGENTS.md` prescribes for doc changes. If it names none, run its general validation.
 3. Fix the failures.
-
 4. Commit the license file and the manifest's license field in one commit.
 5. Commit the docs in a second commit, with a Conventional Commits `docs:` message.
 6. In `optimize` mode, the repo's own commit convention replaces these messages.

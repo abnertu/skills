@@ -6,7 +6,6 @@ import sys
 import tempfile
 import unittest
 
-
 SCRIPT = (
     pathlib.Path(__file__).resolve().parents[1]
     / "skills/setup-repo-docs/scripts/check-sentences.py"

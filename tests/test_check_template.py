@@ -7,7 +7,6 @@ import tempfile
 import textwrap
 import unittest
 
-
 SCRIPT = (
     pathlib.Path(__file__).resolve().parents[1]
     / "skills/setup-repo-docs/scripts/check-template.py"
@@ -102,7 +101,7 @@ class TemplateCheckerTests(unittest.TestCase):
                 command += ["--with", names]
 
             result = subprocess.run(
-                command + [str(path)], capture_output=True, text=True
+                [*command, str(path)], capture_output=True, text=True
             )
 
             return (

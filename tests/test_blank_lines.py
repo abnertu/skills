@@ -1,7 +1,7 @@
 """Check the blank-line rules through the CLI of the checker."""
 
-import pathlib
 import os
+import pathlib
 import subprocess
 import sys
 import tempfile
