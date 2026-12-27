@@ -87,6 +87,14 @@ Condition: always
 
 ### Validation
 
+Condition: always
+
+```markdown
+- Load the `code-quality` skill before you change code.
+```
+
+### Validation
+
 Slot: when the repo has a check command. Write one line for each kind of change that has its own command set, such as a docs-only change. Name the entry-point command, not the tools that it runs.
 
 ### CI
