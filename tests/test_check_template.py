@@ -84,7 +84,9 @@ HELD = [
 
 
 class TemplateCheckerTests(unittest.TestCase):
-    def run_checker(self, lines, conditions=None, template=TEMPLATE, file_name="AGENTS.md"):
+    def run_checker(
+        self, lines, conditions=None, template=TEMPLATE, file_name="AGENTS.md"
+    ):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             template_path = root / "template.md"
@@ -92,11 +94,22 @@ class TemplateCheckerTests(unittest.TestCase):
             path = root / file_name
             if lines is not None:
                 path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
             command = [sys.executable, str(SCRIPT), "--template", str(template_path)]
-            for names in [conditions] if isinstance(conditions, str) else conditions or []:
+            for names in (
+                [conditions] if isinstance(conditions, str) else conditions or []
+            ):
                 command += ["--with", names]
-            result = subprocess.run(command + [str(path)], capture_output=True, text=True)
-            return result.returncode, result.stdout.replace(str(path), "F"), result.stderr
+
+            result = subprocess.run(
+                command + [str(path)], capture_output=True, text=True
+            )
+
+            return (
+                result.returncode,
+                result.stdout.replace(str(path), "F"),
+                result.stderr,
+            )
 
     def assert_lists(self, lines, expected, conditions=None):
         code, stdout, stderr = self.run_checker(lines, conditions)
@@ -111,7 +124,9 @@ class TemplateCheckerTests(unittest.TestCase):
         self.assertNotEqual(stderr.strip(), "")
 
     def test_a_held_rule_prints_nothing_and_a_missing_rule_prints_missing(self):
-        self.assert_lists([*HELD[:4], HELD[5]], ["F: missing [Git; always]: Push the commit."])
+        self.assert_lists(
+            [*HELD[:4], HELD[5]], ["F: missing [Git; always]: Push the commit."]
+        )
 
     def test_an_item_inside_fenced_code_counts_as_held(self):
         self.assert_lists(["```markdown", *HELD, "```"], [])
@@ -129,15 +144,21 @@ class TemplateCheckerTests(unittest.TestCase):
 
     def test_a_placeholder_needs_text(self):
         lines = [HELD[0], "- Tag releases as .", *HELD[2:]]
-        self.assert_lists(lines, ["F: missing [Git; always]: Tag releases as <tag-pattern>."])
+        self.assert_lists(
+            lines, ["F: missing [Git; always]: Tag releases as <tag-pattern>."]
+        )
 
     def test_a_changed_nested_item_prints_only_itself(self):
         lines = [*HELD[:3], "  1. Update the files. Then wait.", *HELD[4:]]
         self.assert_lists(lines, ["F:4: differs [Git; always]: Update the files."])
 
     def test_a_lazy_or_tab_wrapped_item_matches(self):
-        self.assert_lists(["- Push only after", "approval. A push is public.", *HELD[1:]], [])
-        self.assert_lists(["- Push only after", "\tapproval. A push is public.", *HELD[1:]], [])
+        self.assert_lists(
+            ["- Push only after", "approval. A push is public.", *HELD[1:]], []
+        )
+        self.assert_lists(
+            ["- Push only after", "\tapproval. A push is public.", *HELD[1:]], []
+        )
 
     def test_a_placeholder_value_can_hold_a_sentence_end_in_parentheses(self):
         lines = [HELD[0], "- Tag releases as 1.2.3 (or rc. See docs).", *HELD[2:]]
@@ -150,10 +171,16 @@ class TemplateCheckerTests(unittest.TestCase):
 
     def test_text_after_a_placeholder_sentence_differs(self):
         lines = [HELD[0], "- Tag releases as 1.2.3. Except on Fridays.", *HELD[2:]]
-        self.assert_lists(lines, ["F:2: differs [Git; always]: Tag releases as <tag-pattern>."])
+        self.assert_lists(
+            lines, ["F:2: differs [Git; always]: Tag releases as <tag-pattern>."]
+        )
 
     def test_a_rule_of_a_block_that_does_not_apply_prints_not_applicable(self):
-        lines = [*HELD, "- Run checks in branch pipelines.", "- Run the checks on pull_request. Always."]
+        lines = [
+            *HELD,
+            "- Run checks in branch pipelines.",
+            "- Run the checks on pull_request. Always.",
+        ]
         self.assert_lists(
             lines,
             [
@@ -171,7 +198,11 @@ class TemplateCheckerTests(unittest.TestCase):
 
     def test_repeated_with_options_add_up(self):
         self.assert_lists(
-            [*HELD, "- Run the checks on pull_request.", "- Run checks in branch pipelines."],
+            [
+                *HELD,
+                "- Run the checks on pull_request.",
+                "- Run checks in branch pipelines.",
+            ],
             ["F: missing [CI; ci]: Propagate failures."],
             conditions=["github", "releases"],
         )
@@ -188,7 +219,10 @@ class TemplateCheckerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory) / "AGENTS.md"
             path.write_bytes(b"- Rule \xff.\n")
-            result = subprocess.run([sys.executable, str(SCRIPT), str(path)], capture_output=True, text=True)
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), str(path)], capture_output=True, text=True
+            )
+
         self.assertEqual((result.returncode, result.stdout), (2, ""))
         self.assertNotIn("Traceback", result.stderr)
 
@@ -197,10 +231,17 @@ class TemplateCheckerTests(unittest.TestCase):
             path = pathlib.Path(directory) / "AGENTS.md"
             path.write_text("- Rule.\n", encoding="utf-8")
             result = subprocess.run(
-                [sys.executable, str(SCRIPT), "--template", str(path) + ".none", str(path)],
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--template",
+                    str(path) + ".none",
+                    str(path),
+                ],
                 capture_output=True,
                 text=True,
             )
+
         self.assertEqual((result.returncode, result.stdout), (2, ""))
 
     def test_a_template_that_does_not_parse_exits_2(self):
@@ -212,15 +253,30 @@ class TemplateCheckerTests(unittest.TestCase):
             "no condition": broken("Condition: always\n", ""),
             "unknown condition": broken("Condition: always", "Condition: weekly"),
             "no rule": broken("- Propagate failures.\n", ""),
-            "no fenced block": broken(f"{FENCE}markdown\n- Propagate failures.\n{FENCE}\n", ""),
-            "fence before a heading": broken("## Blocks\n", f"## Blocks\n\n{FENCE}markdown\n- Rule.\n{FENCE}\n"),
-            "wrong list marker": broken("- Propagate failures.", "- Propagate failures.\n• Second rule."),
-            "indented wrong marker": broken("- Propagate failures.", "- Propagate failures.\n  • Child rule."),
-            "paragraph after a blank line": broken("- Propagate failures.", "- Propagate failures.\n\n  A lost reason."),
-            "indented line before the first item": broken("- Propagate failures.", "  Lost rule.\n- Propagate failures."),
-            "second-level heading below blocks": broken("### Ownership", "## Ownership"),
+            "no fenced block": broken(
+                f"{FENCE}markdown\n- Propagate failures.\n{FENCE}\n", ""
+            ),
+            "fence before a heading": broken(
+                "## Blocks\n", f"## Blocks\n\n{FENCE}markdown\n- Rule.\n{FENCE}\n"
+            ),
+            "wrong list marker": broken(
+                "- Propagate failures.", "- Propagate failures.\n• Second rule."
+            ),
+            "indented wrong marker": broken(
+                "- Propagate failures.", "- Propagate failures.\n  • Child rule."
+            ),
+            "paragraph after a blank line": broken(
+                "- Propagate failures.", "- Propagate failures.\n\n  A lost reason."
+            ),
+            "indented line before the first item": broken(
+                "- Propagate failures.", "  Lost rule.\n- Propagate failures."
+            ),
+            "second-level heading below blocks": broken(
+                "### Ownership", "## Ownership"
+            ),
             "text at the indent of a nested item": broken(
-                "- Propagate failures.", "- Propagate failures.\n  1. Child rule.\n  Child text."
+                "- Propagate failures.",
+                "- Propagate failures.\n  1. Child rule.\n  Child text.",
             ),
             "fence after a blank line": broken(
                 "- Push only after approval. A push is public.\n",
@@ -242,10 +298,17 @@ class TemplateCheckerTests(unittest.TestCase):
                     path = pathlib.Path(directory) / "AGENTS.md"
                     path.write_text("", encoding="utf-8")
                     result = subprocess.run(
-                        [sys.executable, str(SCRIPT), "--with", f"{host},releases,secrets", str(path)],
+                        [
+                            sys.executable,
+                            str(SCRIPT),
+                            "--with",
+                            f"{host},releases,secrets",
+                            str(path),
+                        ],
                         capture_output=True,
                         text=True,
                     )
+
                 self.assertEqual((result.returncode, result.stderr), (0, ""))
                 self.assertIn(": missing [", result.stdout)
 

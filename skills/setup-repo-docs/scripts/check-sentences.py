@@ -9,6 +9,7 @@ writer decides whether it is an instruction (limit 20) or a description
 inline code and link targets count as one word. Exits 0: the output is a
 review list, not a verdict.
 """
+
 import re
 import sys
 
@@ -23,8 +24,10 @@ def sentences(text):
     for match in SENTENCE_END.finditer(text):
         if text[: match.start() + 1].lower().endswith(ABBREVIATIONS):
             continue
+
         yield text[start : match.end()]
         start = match.end()
+
     yield text[start:]
 
 
@@ -32,6 +35,7 @@ def words(text):
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"`[^`]*`", "X", text)
     text = re.sub(r"<[^>]+>", " ", text)
+
     return [w for w in text.split() if re.search(r"\w", w)]
 
 
@@ -44,9 +48,11 @@ def check(path):
             if number == 1 and text == "---":
                 in_front = True
                 continue
+
             if in_front:
                 in_front = text != "---"
                 continue
+
             match = FENCE.match(text)
             if match:
                 marker, info = match.groups()
@@ -57,12 +63,16 @@ def check(path):
                         and not info.strip()
                     ):
                         fence = None
+
                     continue
+
                 if marker[0] != "`" or "`" not in info:
                     fence = marker
                     continue
+
             if fence is not None or not text or text.startswith(("#", "[![", "<!--")):
                 continue
+
             cells = text.strip("|").split("|") if text.startswith("|") else [text]
             for cell in cells:
                 cell = re.sub(r"^(?:[-*+]|\d+\.)\s+", "", cell.strip())
@@ -75,5 +85,6 @@ def check(path):
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
+
     for name in sys.argv[1:]:
         check(name)

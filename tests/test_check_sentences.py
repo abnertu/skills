@@ -26,8 +26,7 @@ class CodeFenceTests(unittest.TestCase):
                 check=True,
             )
             expected = "".join(
-                f"{path}:{number}: 21 words: {SENTENCE}\n"
-                for number in expected_lines
+                f"{path}:{number}: 21 words: {SENTENCE}\n" for number in expected_lines
             )
             self.assertEqual(result.stdout, expected)
             self.assertEqual(result.stderr, "")
@@ -39,6 +38,7 @@ class CodeFenceTests(unittest.TestCase):
                     lines = [marker * 4 + "markdown", marker * 3 + "yaml", SENTENCE]
                     if close_inner:
                         lines.append(marker * 3)
+
                     lines.extend([marker * 4, SENTENCE])
                     self.assert_reports(lines, [len(lines)])
 

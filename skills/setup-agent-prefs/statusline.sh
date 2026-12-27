@@ -9,9 +9,9 @@ sep=$(printf ' \033[2m·\033[0m ')
 
 # Print the time until a Unix timestamp, or nothing when it has passed.
 remaining() {
-  local s=$(( $1 - $(date +%s) ))
-  (( s <= 0 )) && return
-  if (( s >= 86400 )); then
+  local s=$(($1 - $(date +%s)))
+  ((s <= 0)) && return
+  if ((s >= 86400)); then
     printf ' (%dd%dh)' $((s / 86400)) $((s % 86400 / 3600))
   else
     printf ' (%dh%dm)' $((s / 3600)) $((s % 3600 / 60))

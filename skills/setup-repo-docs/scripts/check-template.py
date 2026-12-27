@@ -16,6 +16,7 @@ Prints one line for each of these cases, with the section and the conditions:
 Exits 0 after the list: the output is a review list, not a verdict.
 Exits 2 with a message when a name, the file or the template cannot be used.
 """
+
 import argparse
 import importlib.util
 import pathlib
@@ -35,7 +36,9 @@ NO_CONTINUATION = re.compile(r"^(<!--|\||([-*_=])(\s*\2){2,}\s*$)")
 # A placeholder value: code spans, parentheses and text with no sentence end.
 VALUE = r"(?:`[^`]*`|\([^)]*\)|[^.!?`(]|[.!?](?!\s+\S))+?"
 
-_spec = importlib.util.spec_from_file_location("check_sentences", HERE / "check-sentences.py")
+_spec = importlib.util.spec_from_file_location(
+    "check_sentences", HERE / "check-sentences.py"
+)
 _sentences = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_sentences)
 
@@ -64,7 +67,9 @@ def pattern(text):
         parts.append(re.escape(text[last : match.start()]))
         parts.append(VALUE)
         last = match.end()
+
     parts.append(re.escape(text[last:]))
+
     return re.compile("".join(parts))
 
 
@@ -91,7 +96,9 @@ def items(lines, first_number=1):
         if match:
             current = [number, indent(line), [match.group(2)]]
             found.append(current)
+
             continue
+
         text = line.strip()
         if (
             current is not None
@@ -103,7 +110,9 @@ def items(lines, first_number=1):
         ):
             current[2].append(line.strip())
             continue
+
         current = None
+
     return [(number, normal(" ".join(text))) for number, _, text in found]
 
 
@@ -114,6 +123,7 @@ def parse_template(text):
         start = lines.index("## Blocks") + 1
     except ValueError:
         raise Refused("the template has no `## Blocks` heading") from None
+
     blocks = []
     block = None
     number = start
@@ -122,50 +132,89 @@ def parse_template(text):
         number += 1
         if line.startswith("## "):
             raise Refused(f"line {number}: a `##` heading below `## Blocks`: use `###`")
+
         if line.startswith("### "):
             if block is not None and block["kind"] == "rules" and not block["rules"]:
                 raise Refused(f"line {block['line']}: the block has no rule")
-            block = {"line": number, "section": line[4:].strip(), "kind": None, "rules": [], "closed": False}
+
+            block = {
+                "line": number,
+                "section": line[4:].strip(),
+                "kind": None,
+                "rules": [],
+                "closed": False,
+            }
             blocks.append(block)
+
             continue
+
         if not line.strip():
             continue
+
         if block is None:
             raise Refused(f"line {number}: text before the first `###` heading")
+
         if block["kind"] is None:
             if line.startswith("Condition:"):
                 names = [name.strip() for name in line[len("Condition:") :].split(",")]
-                unknown = [name for name in names if name not in ("always",) + CONDITIONS]
+                unknown = [
+                    name for name in names if name not in ("always",) + CONDITIONS
+                ]
                 if unknown or not names:
-                    raise Refused(f"line {number}: unknown condition {', '.join(unknown)}")
+                    raise Refused(
+                        f"line {number}: unknown condition {', '.join(unknown)}"
+                    )
+
                 block["kind"], block["conditions"] = "rules", names
+
                 continue
+
             if line.startswith("Slot:"):
                 block["kind"] = "slot"
                 continue
-            raise Refused(f"line {block['line']}: the block has no `Condition:` or `Slot:` line")
+
+            raise Refused(
+                f"line {block['line']}: the block has no `Condition:` or `Slot:` line"
+            )
+
         fence = FENCE.match(line)
-        if block["kind"] == "rules" and not block["closed"] and fence and not fence.group(1):
+        if (
+            block["kind"] == "rules"
+            and not block["closed"]
+            and fence
+            and not fence.group(1)
+        ):
             body = []
             inner = None
-            open_item = None  # the indent of the item that a continuation line can extend
+            open_item = (
+                None  # the indent of the item that a continuation line can extend
+            )
             while number < len(lines):
                 body_line = lines[number]
                 number += 1
                 # As in CommonMark, a closing line ends the outer fence, also inside a nested one.
-                if closes(body_line, fence.group(2)) and len(body_line) - len(body_line.lstrip()) < 4:
+                if (
+                    closes(body_line, fence.group(2))
+                    and len(body_line) - len(body_line.lstrip()) < 4
+                ):
                     break
+
                 nested = FENCE.match(body_line)
                 if inner is not None:
                     if nested and closes(body_line, inner):
                         inner = None
+
                     body.append("")
+
                     continue
+
                 if nested and open_item is not None and indent(body_line) > open_item:
                     inner = nested.group(2)
                     open_item = None
                     body.append("")
+
                     continue
+
                 item = ITEM.match(body_line)
                 if item:
                     open_item = indent(body_line)
@@ -176,24 +225,34 @@ def parse_template(text):
                     and indent(body_line) > open_item
                     and CONTINUATION.match(body_line.lstrip())
                 ):
-                    raise Refused(f"line {number}: no list item, continuation or fenced code of an item")
+                    raise Refused(
+                        f"line {number}: no list item, continuation or fenced code of an item"
+                    )
+
                 body.append(body_line)
             else:
                 raise Refused(f"line {number}: the fenced rule block does not close")
+
             block["rules"] = items(body)
             block["closed"] = True
+
             continue
+
         raise Refused(f"line {number}: text outside a fenced rule block")
+
     for block in blocks:
         if block["kind"] == "rules" and not block["rules"]:
             raise Refused(f"line {block['line']}: the block has no rule")
+
     return [block for block in blocks if block["kind"] == "rules"]
 
 
 def check(blocks, active, path, file_items):
     out = []
     for block in blocks:
-        applies = all(name == "always" or name in active for name in block["conditions"])
+        applies = all(
+            name == "always" or name in active for name in block["conditions"]
+        )
         label = f"[{block['section']}; {', '.join(block['conditions'])}]"
         for _, rule in block["rules"]:
             # A placeholder value can hold a sentence end, so the first sentence is matched as a prefix.
@@ -209,11 +268,14 @@ def check(blocks, active, path, file_items):
             elif same:
                 number = (held or same)[0][0]
                 out.append(f"{path}:{number}: not applicable {label}: {rule}")
+
     return out
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(add_help=True, usage=__doc__.splitlines()[2][len("Usage: ") :])
+    parser = argparse.ArgumentParser(
+        add_help=True, usage=__doc__.splitlines()[2][len("Usage: ") :]
+    )
     parser.add_argument("--template", default=str(TEMPLATE))
     parser.add_argument("--with", dest="names", action="append", default=[])
     parser.add_argument("file")
@@ -222,27 +284,36 @@ def main(argv):
         names = [name for value in args.names for name in value.split(",") if name]
         unknown = [name for name in names if name not in CONDITIONS]
         if unknown:
-            raise Refused(f"unknown name {', '.join(unknown)}: use {', '.join(CONDITIONS)}")
+            raise Refused(
+                f"unknown name {', '.join(unknown)}: use {', '.join(CONDITIONS)}"
+            )
+
         if "github" in names and "gitlab" in names:
             raise Refused("name one host: github or gitlab")
+
         active = set(names)
         if active & {"github", "gitlab"}:
             active.add("ci")
+
         try:
             template = pathlib.Path(args.template).read_text(encoding="utf-8")
             text = pathlib.Path(args.file).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as error:
             raise Refused(str(error)) from None
+
         try:
             blocks = parse_template(template)
         except Refused as error:
             raise Refused(f"{args.template}: {error}") from None
+
         lines = check(blocks, active, args.file, items(text.splitlines()))
     except Refused as error:
         print(f"check-template.py: {error}", file=sys.stderr)
         return 2
+
     for line in lines:
         print(line)
+
     return 0
 
 
