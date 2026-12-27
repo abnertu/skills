@@ -1,0 +1,7 @@
+# The line length stays at the default of 88. Other repos hold exact copies of blank-lines.py,
+# and a different length here would change the original.
+
+[lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+# The formatter owns the line length.
+ignore = ["E501"]

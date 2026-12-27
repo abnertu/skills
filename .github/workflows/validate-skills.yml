@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate_skills:
-    name: Validate Skill Metadata and Checker Scripts
+    name: Validate Skills and Checker Scripts
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -20,19 +20,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install PyYAML
-        run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml==6.0.3
+      - name: Install Nix
+        uses: cachix/install-nix-action@b85815f71a6de0ddee80b8a80a98d43f4bcc66c7 # v31
 
-      - name: Validate Skill Metadata and Plugin Manifests
-        run: '"$RUNNER_TEMP/venv/bin/python" scripts/check-skills.py'
-
-      - name: Test Sentence Checker
-        run: '"$RUNNER_TEMP/venv/bin/python" tests/test_check_sentences.py -v'
-
-      - name: Test Template Checker
-        run: '"$RUNNER_TEMP/venv/bin/python" tests/test_check_template.py -v'
-
-      - name: Test Blank Line Checker
-        run: '"$RUNNER_TEMP/venv/bin/python" tests/test_blank_lines.py -v'
+      - name: Validate Files and Run Tests
+        run: scripts/validate.sh

@@ -28,7 +28,14 @@
 - The test must fail when that behavior breaks. Weigh this before you add each test. A test that cannot fail hides the break that it claims to guard.
 - Run throwaway tests freely to check your work.
 - Keep throwaway tests out of the repo unless they meet the bar above.
-- Before you push, run `scripts/check-skills.py`. CI runs it too. It needs PyYAML.
+
+## Validation
+
+- Load the `code-quality` skill before you change code.
+- Before you push, run `scripts/validate.sh`. CI runs it too. It checks each language of the repo, the skill metadata and the tests.
+- Run `scripts/validate.sh --fix` to format the files and to apply the safe lint fixes.
+- Both commands need Nix. Update their tools with the nixpkgs revision in the header of the script.
+- When you add a file in a new language, add its formatter and its linter to `scripts/validate.sh`.
 
 ## CI
 
