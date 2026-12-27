@@ -70,7 +70,7 @@ For blank lines, a tool **adds** them, **keeps** the ones that you write, or **r
 - Format: `rumdl fmt --check .`
 - Lint: `rumdl check .`, and `lychee --offline --include-fragments '**/*.md'` for relative links and anchors.
 - Blank lines: rumdl adds them around headings, fences and lists.
-- Fenced Markdown: `rumdl fmt` also formats Markdown inside a code fence, and `rumdl check` does not report it. Run both commands in the validation. Read `rumdl fmt --diff .` before the first format. When a fenced template must keep its layout, turn off the rules that change it for that file in `per-file-ignores`, with the reason.
+- Fenced Markdown: `rumdl fmt` also formats Markdown inside a code fence, and `rumdl check` does not report it. Run both commands in the validation. Read `rumdl fmt --diff .` before the first format. When a fenced template must keep its layout, turn off the rules that change it in `per-file-ignores`. Write the reason beside the entry.
 - Settings: turn `MD013` off when the repo writes one sentence on each line. Exclude files that a program reads as text, such as prompts.
 
 ## YAML and GitHub Actions
