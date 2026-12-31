@@ -148,6 +148,18 @@ python3 <skill-dir>/scripts/check-template.py --with <conditions> AGENTS.md
 
 `<conditions>` lists each true condition other than `always`. The checker lists each applicable rule that the file lacks or words differently after its first sentence. It also lists each rule that the file holds from a block whose condition is false. It lists the lead of a block in the same way, and each lead of the file over three sentences.
 
+Bring the copied rules of an existing `AGENTS.md` to the template with the sync script, not by hand:
+
+```sh
+python3 <skill-dir>/scripts/sync-template.py --with <conditions> AGENTS.md
+```
+
+1. Read its list and its diff. It writes nothing without `--write`.
+2. For a file without the record `.agents-template.json`, add `--base <older template>`. Take that file from the Git history of this skill.
+3. Run it with `--write`. It never writes a rule that the repo changed or left out. It lists that rule.
+4. Decide each listed rule with the user. Then run it with `--record`, which stores the rest as exceptions of the repo.
+5. Commit `.agents-template.json` with `AGENTS.md`. A later run needs no option and prints nothing while the template is unchanged.
+
 - Give each rule that a repo convention replaces an entry in the conflict list, with the repo line.
 - In `optimize` mode, remove each line of a block whose condition is false. Keep such a line when it adds something specific to the repo, and name it in the conflict list. The checker misses a line whose first sentence differs, so also read the file once by subject.
 - Keep the heading of such a section while a repo line stays under it. Remove the heading with its last line.

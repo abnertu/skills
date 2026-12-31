@@ -223,6 +223,7 @@ def parse_template(text):
                 "section": line[4:].strip(),
                 "kind": None,
                 "lead": None,
+                "source": [],
                 "rules": [],
                 "closed": False,
             }
@@ -267,6 +268,7 @@ def parse_template(text):
             and not fence.group(1)
         ):
             body = []
+            first = number
             lead = []
             lead_open = True  # until the first item, or the blank line after the lead
             inner = None
@@ -325,6 +327,7 @@ def parse_template(text):
                 raise Refused(f"line {number}: the fenced rule block does not close")
 
             block["rules"] = items(body)
+            block["source"] = lines[first : number - 1]  # for sync-template.py
             block["lead"] = normal(" ".join(lead)) or None
             block["closed"] = True
 
