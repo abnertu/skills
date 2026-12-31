@@ -1,3 +1,4 @@
+# pyright: standard
 """Check the template checker through its CLI, with templates that the tests write."""
 
 import pathlib

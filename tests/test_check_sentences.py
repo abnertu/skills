@@ -1,3 +1,4 @@
+# pyright: standard
 """Check fenced-code exclusion through the sentence checker's CLI."""
 
 import pathlib

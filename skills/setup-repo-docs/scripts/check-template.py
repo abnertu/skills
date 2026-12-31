@@ -29,6 +29,7 @@ import importlib.util
 import pathlib
 import re
 import sys
+from typing import Any, TypedDict
 
 HERE = pathlib.Path(__file__).resolve().parent
 TEMPLATE = HERE.parent / "agents-template.md"
@@ -44,32 +45,57 @@ NO_CONTINUATION = re.compile(r"^(<!--|\||([-*_=])(\s*\2){2,}\s*$)")
 VALUE = r"(?:`[^`]*`|\([^)]*\)|[^.!?`(]|[.!?](?!\s+\S))+?"
 LEAD_SENTENCES = 3
 
-_spec = importlib.util.spec_from_file_location(
-    "check_sentences", HERE / "check-sentences.py"
-)
-_sentences = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_sentences)
+
+def load(name: str) -> Any:
+    """A script beside this one as a module. Its hyphen bars an import, so it has no types here."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), HERE / name)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    return module
+
+
+_sentences = load("check-sentences.py")
+
+Item = tuple[int, str]
+Paragraph = tuple[int, str, str | None, bool]
+
+
+class Block(TypedDict):
+    """One `###` block of the template."""
+
+    line: int
+    section: str
+    kind: str | None
+    conditions: list[str]
+    lead: str | None
+    source: list[str]
+    rules: list[Item]
+    closed: bool
 
 
 class Refused(Exception):
     """An input that the checker cannot use."""
 
 
-def first_sentence(text):
-    return next(_sentences.sentences(text)).strip()
+def first_sentence(text: str) -> str:
+    first: str = next(_sentences.sentences(text))
+
+    return first.strip()
 
 
-def indent(line):
+def indent(line: str) -> int:
     return len(line.expandtabs(4)) - len(line.expandtabs(4).lstrip())
 
 
-def normal(text):
+def normal(text: str) -> str:
     return " ".join(text.split())
 
 
-def pattern(text):
+def pattern(text: str) -> re.Pattern[str]:
     """A regex for a template text, in which each placeholder matches any text."""
-    parts = []
+    parts: list[str] = []
     last = 0
     for match in PLACEHOLDER.finditer(text):
         parts.append(re.escape(text[last : match.start()]))
@@ -81,7 +107,7 @@ def pattern(text):
     return re.compile("".join(parts))
 
 
-def closes(line, fence):
+def closes(line: str, fence: str) -> bool:
     match = FENCE.match(line)
     return bool(
         match
@@ -91,18 +117,18 @@ def closes(line, fence):
     )
 
 
-def items(lines, first_number=1):
+def items(lines: list[str], first_number: int = 1) -> list[Item]:
     """Each list item as (line number, item text), also items inside fenced code.
 
     The item text ends at the first nested item, fence, blank line or heading.
     A line right after the item text continues it, also without an indent.
     """
-    found = []
-    current = None
+    found: list[tuple[int, int, list[str]]] = []
+    current: tuple[int, int, list[str]] | None = None
     for number, line in enumerate(lines, first_number):
         match = ITEM.match(line)
         if match:
-            current = [number, indent(line), [match.group(2)]]
+            current = (number, indent(line), [match.group(2)])
             found.append(current)
 
             continue
@@ -124,18 +150,18 @@ def items(lines, first_number=1):
     return [(number, normal(" ".join(text))) for number, _, text in found]
 
 
-def paragraphs(lines):
+def paragraphs(lines: list[str]) -> list[Paragraph]:
     """Each paragraph outside fenced code as (line number, text, section, lead).
 
     The section is the text of the last `##` heading. `lead` is true for a
     paragraph above the first list item of a section that has a list.
     """
-    found = []
-    listed = set()
-    fence = None
+    found: list[tuple[int, list[str], str | None, bool]] = []
+    listed: set[str | None] = set()
+    fence: str | None = None
     in_item = False
-    current = None
-    section = None
+    current: tuple[int, list[str], str | None, bool] | None = None
+    section: str | None = None
     for number, line in enumerate(lines, 1):
         text = line.strip()
         if fence is not None:
@@ -169,7 +195,7 @@ def paragraphs(lines):
             continue
 
         if current is None:
-            current = [number, [text], section, section not in listed]
+            current = (number, [text], section, section not in listed)
             found.append(current)
         else:
             current[1].append(text)
@@ -180,9 +206,9 @@ def paragraphs(lines):
     ]
 
 
-def long_leads(path, file_paragraphs):
+def long_leads(path: str, file_paragraphs: list[Paragraph]) -> list[str]:
     """A line for each section whose lead holds more than LEAD_SENTENCES sentences."""
-    leads = {}
+    leads: dict[str | None, list[int]] = {}
     for number, text, section, lead in file_paragraphs:
         if lead:
             entry = leads.setdefault(section, [number, 0])
@@ -197,7 +223,7 @@ def long_leads(path, file_paragraphs):
     ]
 
 
-def parse_template(text):
+def parse_template(text: str) -> list[Block]:
     """The rule blocks of the template, each with its section, conditions, lead and rules."""
     lines = text.splitlines()
     try:
@@ -205,8 +231,8 @@ def parse_template(text):
     except ValueError:
         raise Refused("the template has no `## Blocks` heading") from None
 
-    blocks = []
-    block = None
+    blocks: list[Block] = []
+    block: Block | None = None
     number = start
     while number < len(lines):
         line = lines[number]
@@ -222,6 +248,7 @@ def parse_template(text):
                 "line": number,
                 "section": line[4:].strip(),
                 "kind": None,
+                "conditions": [],
                 "lead": None,
                 "source": [],
                 "rules": [],
@@ -267,14 +294,13 @@ def parse_template(text):
             and fence
             and not fence.group(1)
         ):
-            body = []
+            body: list[str] = []
             first = number
-            lead = []
+            lead: list[str] = []
             lead_open = True  # until the first item, or the blank line after the lead
-            inner = None
-            open_item = (
-                None  # the indent of the item that a continuation line can extend
-            )
+            inner: str | None = None
+            # The indent of the item that a continuation line can extend.
+            open_item: int | None = None
             while number < len(lines):
                 body_line = lines[number]
                 number += 1
@@ -342,8 +368,14 @@ def parse_template(text):
     return [block for block in blocks if block["kind"] == "rules"]
 
 
-def check(blocks, active, path, file_items, file_paragraphs):
-    out = []
+def check(
+    blocks: list[Block],
+    active: set[str],
+    path: str,
+    file_items: list[Item],
+    file_paragraphs: list[Paragraph],
+) -> list[str]:
+    out: list[str] = []
     for block in blocks:
         applies = all(
             name == "always" or name in active for name in block["conditions"]
@@ -372,9 +404,9 @@ def check(blocks, active, path, file_items, file_paragraphs):
     return out + long_leads(path, file_paragraphs)
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
-        add_help=True, usage=__doc__.splitlines()[2][len("Usage: ") :]
+        add_help=True, usage=(__doc__ or "").splitlines()[2][len("Usage: ") :]
     )
     parser.add_argument("--template", default=str(TEMPLATE))
     parser.add_argument("--with", dest="names", action="append", default=[])

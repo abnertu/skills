@@ -1,3 +1,4 @@
+# pyright: standard
 """Check the template sync through its CLI, with templates and files that the tests write."""
 
 import pathlib
@@ -48,7 +49,7 @@ class SyncTests(unittest.TestCase):
     def lines(self):
         return self.file.read_text(encoding="utf-8").splitlines()
 
-    def sync(self, new, *options, base=OLD):
+    def sync(self, new, *options, base: str | None = OLD):
         (self.root / "new.md").write_text(new, encoding="utf-8")
         command = [sys.executable, str(SCRIPT), "--template", str(self.root / "new.md")]
         if base:

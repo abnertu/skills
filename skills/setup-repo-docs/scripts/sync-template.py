@@ -34,29 +34,37 @@ import json
 import pathlib
 import re
 import sys
+from typing import Any
 
 HERE = pathlib.Path(__file__).resolve().parent
 RECORD = ".agents-template.json"
 
+Span = tuple[int, int]
+Unit = tuple[str, str, str, str, list[str]]
+Hashes = dict[str, str]
+Edits = tuple[dict[int, tuple[int, list[str]]], dict[int, list[str]]]
+
 _spec = importlib.util.spec_from_file_location(
     "check_template", HERE / "check-template.py"
 )
-ct = importlib.util.module_from_spec(_spec)
+assert _spec is not None and _spec.loader is not None
+# The hyphen in the file name bars an import, so the checker has no types here.
+ct: Any = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ct)
 
 
-def digest(text):
+def digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
-def canonical(lines):
+def canonical(lines: list[str]) -> str:
     return "\n".join(line.rstrip() for line in lines if line.strip())
 
 
-def chunks(lines):
+def chunks(lines: list[str]) -> list[Span]:
     """Each top-level list item outside fenced code as (start, end), with its nested lines."""
-    found = []
-    fence = None
+    found: list[Span] = []
+    fence: str | None = None
     index = 0
     while index < len(lines):
         line = lines[index]
@@ -83,12 +91,12 @@ def chunks(lines):
     return found
 
 
-def units(blocks, active):
+def units(blocks: list[Any], active: set[str]) -> list[Unit]:
     """The leads and rules of the applicable blocks as (key, label, section, kind, lines).
 
     The key is the first sentence. It identifies the unit in FILE and in the record.
     """
-    found = []
+    found: list[Unit] = []
     for block in blocks:
         if not all(name == "always" or name in active for name in block["conditions"]):
             continue
@@ -108,7 +116,7 @@ def units(blocks, active):
     return found
 
 
-def locate(kind, key, lines, spans):
+def locate(kind: str, key: str, lines: list[str], spans: list[Span]) -> Span | None:
     """The (start, end) of the item or the paragraph of FILE that starts with the key."""
     head = re.compile(ct.pattern(key).pattern + r"(?=\s|$)")
     if kind == "rule":
@@ -118,7 +126,8 @@ def locate(kind, key, lines, spans):
 
         return None
 
-    for number, paragraph, _, _ in ct.paragraphs(lines):
+    found: list[tuple[int, str, str | None, bool]] = ct.paragraphs(lines)
+    for number, paragraph, _, _ in found:
         if head.match(paragraph):
             end = number
             while end < len(lines) and lines[end].strip():
@@ -129,23 +138,31 @@ def locate(kind, key, lines, spans):
     return None
 
 
-def plan(now, base, exceptions, lines, path):
+def plan(
+    now: list[Unit],
+    base: dict[str, str] | None,
+    exceptions: dict[str, str],
+    lines: list[str],
+    path: str,
+) -> tuple[list[str], Edits, tuple[Hashes, Hashes, Hashes]]:
     """Compare each unit. Return the report, the edits, and the hashes for the record.
 
     The edits are `replace` as {start: (end, lines)} and `insert` as {index: lines}.
     `synced` holds the units that FILE has, `planned` those that the edits bring,
     and `refused` those that only --record can settle.
     """
-    out = []
-    replace = {}
-    insert = {}
-    synced = {}
-    planned = {}
-    refused = {}
+    out: list[str] = []
+    replace: dict[int, tuple[int, list[str]]] = {}
+    insert: dict[int, list[str]] = {}
+    synced: dict[str, str] = {}
+    planned: dict[str, str] = {}
+    refused: dict[str, str] = {}
     spans = chunks(lines)
     headings = [index for index, line in enumerate(lines) if line.startswith("## ")]
     sections = {lines[index][3:].strip(): index for index in headings}
-    placed = {}  # the end of the last rule of each block in FILE: a new rule goes there
+    placed: dict[
+        str, int
+    ] = {}  # the end of the last rule of each block in FILE: a new rule goes there
     for key, label, section, kind, unit in now:
         theirs = canonical(unit)
         where = locate(kind, key, lines, spans)
@@ -181,9 +198,8 @@ def plan(now, base, exceptions, lines, path):
                 )
                 first = [s for s, _ in spans if sections[section] < s < end]
                 if label in placed or first:
-                    insert.setdefault(placed.get(label, first and first[0]), []).extend(
-                        unit
-                    )
+                    index = placed[label] if label in placed else first[0]
+                    insert.setdefault(index, []).extend(unit)
                 else:
                     state = "no section"
 
@@ -212,8 +228,12 @@ def plan(now, base, exceptions, lines, path):
     return out, (replace, insert), (synced, planned, refused)
 
 
-def apply(lines, replace, insert):
-    new = []
+def apply(
+    lines: list[str],
+    replace: dict[int, tuple[int, list[str]]],
+    insert: dict[int, list[str]],
+) -> list[str]:
+    new: list[str] = []
     index = 0
     while index <= len(lines):
         new.extend(insert.get(index, []))
@@ -228,8 +248,10 @@ def apply(lines, replace, insert):
     return new
 
 
-def main(argv):
-    parser = argparse.ArgumentParser(usage=__doc__.splitlines()[2][len("Usage: ") :])
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        usage=(__doc__ or "").splitlines()[2][len("Usage: ") :]
+    )
     parser.add_argument("--template", default=str(ct.TEMPLATE))
     parser.add_argument("--base")
     parser.add_argument("--with", dest="names", action="append", default=[])
@@ -242,11 +264,10 @@ def main(argv):
     try:
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
-            record = (
-                json.loads(record_path.read_text(encoding="utf-8"))
-                if record_path.exists()
-                else None
-            )
+            record: dict[str, Any] | None = None
+            if record_path.exists():
+                record = json.loads(record_path.read_text(encoding="utf-8"))
+
             template = ct.parse_template(
                 pathlib.Path(args.template).read_text(encoding="utf-8")
             )
@@ -256,9 +277,8 @@ def main(argv):
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
             raise ct.Refused(str(error)) from None
 
-        names = [name for value in args.names for name in value.split(",") if name]
-        names = names or (record or {}).get("conditions", "").split(",")
-        names = [name for name in names if name]
+        given: list[str] = args.names or [(record or {}).get("conditions", "")]
+        names = [name for value in given for name in value.split(",") if name]
         unknown = [name for name in names if name not in ct.CONDITIONS]
         if unknown or {"github", "gitlab"} <= set(names):
             raise ct.Refused(f"cannot use the names {', '.join(names)}")
@@ -266,14 +286,17 @@ def main(argv):
         print(f"sync-template.py: {error}", file=sys.stderr)
         return 2
 
-    active = set(names) | ({"ci"} if set(names) & {"github", "gitlab"} else set())
-    base = record and record["rules"]
+    active = set(names)
+    if active & {"github", "gitlab"}:
+        active.add("ci")
+
+    base: Hashes | None = record["rules"] if record else None
     if older:
         base = {
             key: digest(canonical(unit)) for key, _, _, _, unit in units(older, active)
         }
 
-    exceptions = (record or {}).get("exceptions", {})
+    exceptions: Hashes = (record or {}).get("exceptions", {})
     now = units(template, active)
     out, (replace, insert), (synced, planned, refused) = plan(
         now, base, exceptions, lines, args.file
@@ -296,8 +319,10 @@ def main(argv):
     if args.write or args.record:
         # A unit that this run did not bring to the template keeps the hash of the last sync.
         open_units = {**refused, **({} if args.write else planned)}
-        rules = {key: base[key] for key in open_units if key in (base or {})}
-        rules.update(synced, **(planned if args.write else {}))
+        last = base or {}
+        rules: Hashes = {key: last[key] for key in open_units if key in last}
+        rules.update(synced)
+        rules.update(planned if args.write else {})
         kept = {
             key: exceptions[key]
             for key, *_ in now

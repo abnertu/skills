@@ -11,11 +11,12 @@ skills disable invocation in both Claude Code and Codex.
 import json
 import pathlib
 import sys
+from typing import Any, cast
 
 import yaml
 
 
-def front_matter(path):
+def front_matter(path: pathlib.Path) -> dict[str, object]:
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
         raise ValueError("no front matter")
@@ -24,15 +25,15 @@ def front_matter(path):
     if not separator:
         raise ValueError("front matter is not closed")
 
-    data = yaml.safe_load(block)
+    data: object = yaml.safe_load(block)
     if not isinstance(data, dict):
         raise ValueError("front matter is not a mapping")
 
-    return data
+    return cast(dict[str, object], data)
 
 
-def check(repo):
-    errors = []
+def check(repo: pathlib.Path) -> list[str]:
+    errors: list[str] = []
     plugin = json.loads(
         (repo / ".claude-plugin/plugin.json").read_text(encoding="utf-8")
     )
@@ -60,19 +61,17 @@ def check(repo):
                 f"{where}/SKILL.md: name {meta.get('name')!r} differs from the directory"
             )
 
-        if (
-            not isinstance(meta.get("description"), str)
-            or not meta["description"].strip()
-        ):
+        description = meta.get("description")
+        if not isinstance(description, str) or not description.strip():
             errors.append(f"{where}/SKILL.md: description is missing")
 
         codex = skill / "agents/openai.yaml"
-        policy = {}
+        policy: dict[str, Any] = {}
         if codex.exists():
             try:
-                policy = (yaml.safe_load(codex.read_text(encoding="utf-8")) or {}).get(
-                    "policy", {}
-                )
+                settings: Any = yaml.safe_load(codex.read_text(encoding="utf-8"))
+                found: Any = settings.get("policy", {}) if settings else {}
+                policy = found
             except (AttributeError, yaml.YAMLError) as error:
                 errors.append(f"{where}/agents/openai.yaml: {error}")
                 continue

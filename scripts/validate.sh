@@ -1,7 +1,7 @@
 #!/usr/bin/env nix-shell
 #!nix-shell -i bash --pure
 #!nix-shell -I nixpkgs=https://github.com/NixOS/nixpkgs/archive/7dcdd87373d72e7a2173e4db02e20d3d7f495cfd.tar.gz
-#!nix-shell -p actionlint git jq ruff rumdl shellcheck shfmt taplo yamlfmt yamllint
+#!nix-shell -p actionlint git jq pyright ruff rumdl shellcheck shfmt taplo yamlfmt yamllint
 #!nix-shell -p "python3.withPackages (packages: [ packages.pyyaml ])"
 # shellcheck shell=bash
 #
@@ -65,6 +65,8 @@ run() {
 run ruff format --no-cache --check "${python[@]}"
 run ruff check --no-cache "${python[@]}"
 run "${blank_lines[@]}" "${python[@]}"
+# pyrightconfig.json names the directories and sets the strict mode.
+run pyright
 run rumdl fmt --no-cache --check "${markdown[@]}"
 # This also checks each relative link and its anchor (MD057 and MD051).
 run rumdl check --no-cache "${markdown[@]}"

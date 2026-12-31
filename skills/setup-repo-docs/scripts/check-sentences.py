@@ -18,6 +18,7 @@ Exits 0: the output is a review list, not a verdict.
 
 import re
 import sys
+from collections.abc import Iterator
 
 LIMIT = 20
 SENTENCE_END = re.compile(r"[.!?](?:\*\*|\*|_)?\s+(?=\S)")
@@ -56,7 +57,7 @@ WORDS = {
 WORD = re.compile(r"[a-z]+(?:-[a-z]+)*")
 
 
-def sentences(text):
+def sentences(text: str) -> Iterator[str]:
     start = 0
     for match in SENTENCE_END.finditer(text):
         if text[: match.start() + 1].lower().endswith(ABBREVIATIONS):
@@ -68,7 +69,7 @@ def sentences(text):
     yield text[start:]
 
 
-def words(text):
+def words(text: str) -> list[str]:
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"`[^`]*`", "X", text)
     text = re.sub(r"<[^>]+>", " ", text)
@@ -76,8 +77,8 @@ def words(text):
     return [w for w in text.split() if re.search(r"\w", w)]
 
 
-def check(path):
-    fence = None
+def check(path: str) -> None:
+    fence: str | None = None
     in_front = False
     with open(path, encoding="utf-8") as handle:
         for number, line in enumerate(handle, 1):

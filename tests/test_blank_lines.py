@@ -1,3 +1,4 @@
+# pyright: standard
 """Check the blank-line rules through the CLI of the checker."""
 
 import os
