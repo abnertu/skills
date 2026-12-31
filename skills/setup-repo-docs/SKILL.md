@@ -24,6 +24,7 @@ Read the mode and the language from the text after the skill name. If a value is
 3. Read the repository metadata as [`metadata.md`](metadata.md) describes.
 4. Note each image and recording in the README, and whether it shows the current behavior.
 5. Collect what the project is, how to install it and how to use it.
+   Note the basis of each claim that the docs make: code, a test, a measurement or a source.
 6. Collect the secrets that the repo reads or stores, and the commands that validate each kind of change.
 
 Identify the host from `git remote get-url origin`. It is GitHub or GitLab, either gitlab.com or a self-hosted instance. A `.gitlab-ci.yml` also signals GitLab. Note the owner or namespace, the project name and the default branch. GitLab namespaces can contain subgroups. If there is no remote, or the host is neither, ask the user.
@@ -52,14 +53,14 @@ Sort each other project that the docs or the code name into one relation:
 
 When this repo combines dependencies, find each task that two layers can both do. Examples are starting a process, writing a file and setting an environment variable. Note which layer does each task now.
 
-Keep only **standing rules** as candidates. A standing rule changes how an agent does later, unrelated tasks. A fact about one place or one failure is a **record**. Propose a home at its source for each record:
+Keep only **general rules** as candidates. A general rule changes how an agent does later, unrelated tasks. A fact about one place or one failure is a **record**. Propose a home at its source for each record:
 
 - A comment at the code that it explains.
 - A test that guards the fixed failure, and a commit body that gives the cause.
 - An ADR or a doc under `docs/` for a decision.
 - An issue for an open problem.
 
-Show the candidates to the user with their sources. Ask which candidates hold and what else is unwritten. Only confirmed standing rules go into `AGENTS.md`.
+Show the candidates to the user with their sources. Ask which candidates hold and what else is unwritten. Only confirmed general rules go into `AGENTS.md`.
 
 This step is done when all of these are true:
 
@@ -127,7 +128,13 @@ For a non-English README:
 2. Translate it as the `## Docs` block of [`agents-template.md`](agents-template.md) describes.
 3. Write only the translation to the repo.
 
-This step is done when each command and path in the draft comes from the survey.
+Write each claim of the description and the README from its basis in the survey:
+
+- Leave out a claim without a basis. Leave out praise words.
+- Describe a planned feature as planned, in a place apart from the features that exist.
+- Explain a term of the project at its first use, in common words.
+
+This step is done when each command, each path and each claim in the draft comes from the survey.
 
 ## 5. Draft `AGENTS.md`
 
@@ -139,7 +146,7 @@ Compare an existing `AGENTS.md` with the template through the checker, not by a 
 python3 <skill-dir>/scripts/check-template.py --with <conditions> AGENTS.md
 ```
 
-`<conditions>` lists each true condition other than `always`. The checker lists each applicable rule that the file lacks or words differently after its first sentence. It also lists each rule that the file holds from a block whose condition is false.
+`<conditions>` lists each true condition other than `always`. The checker lists each applicable rule that the file lacks or words differently after its first sentence. It also lists each rule that the file holds from a block whose condition is false. It lists the lead of a block in the same way, and each lead of the file over three sentences.
 
 - Give each rule that a repo convention replaces an entry in the conflict list, with the repo line.
 - In `optimize` mode, remove each line of a block whose condition is false. Keep such a line when it adds something specific to the repo, and name it in the conflict list. The checker misses a line whose first sentence differs, so also read the file once by subject.
@@ -147,8 +154,14 @@ python3 <skill-dir>/scripts/check-template.py --with <conditions> AGENTS.md
 - Name each block that you left out, with its condition, in the report. The user then runs this skill again when the condition becomes true.
 - Add the confirmed repo facts that an agent cannot find by looking.
 - When the survey has the reason of a confirmed repo rule, write the reason in the same list item.
+- Join an item that holds only the reason of the item above it to that item.
+- Write a lead for a repo section as the `## Docs` block of the template says. For each lead, note one case that it decides and that no item names. A section without such a case gets no lead.
+- Move a reason that two or more items of a section repeat into its lead. Keep the reason of one item in that item.
+- Write no lead for a section with fewer than three rules, and none that only names the topic.
+- A lead adds no rule and removes none. In `optimize` mode, list each item whose words you changed for a lead in the conflict list.
 - Leave out a line that only restates the manifest, the config or the directory layout. Keep a line that adds a reason, an intent or a prohibition. In `rewrite` mode, apply this rule to the existing lines too.
 - Move each existing record to its source, in both modes. List each move in the report.
+- Below the title, state what the repo is and who runs it, in one or two sentences.
 - Fill the slots of the template. In `## Ownership`, state what the repo leaves to the projects that use it, or which dependency owns each shared task.
 - Put a fact about Git, releases, tests or CI in that section. Group the other facts under `##` headings by topic. Existing lines and sections keep their place, except for the moves that this step names. A line that a slot holds moves into that slot. A line that an answer of the user makes false gets the corrected fact. Change only its false part. List each repo line that you move or correct in the conflict list.
 - Under `## Docs`, give one pointer to each doc that an agent needs, other than `README.md`. A directory of similar guides gets one pointer. Example: `Read docs/architecture.md before you change module boundaries.` Move such pointers to `## Docs` from other parts of the file.
@@ -158,18 +171,22 @@ This step is done when the checker, run on the draft, lists only the rules that 
 
 ## 6. Review
 
-1. Run `python3 <skill-dir>/scripts/check-sentences.py FILE...` on each English doc that you drafted or rewrote. For a translated doc, check its English draft in a temporary file outside the repo. The script lists the sentences over 20 words.
+1. Run `python3 <skill-dir>/scripts/check-sentences.py FILE...` on each English doc that you drafted or rewrote. For a translated doc, check its English draft in a temporary file outside the repo. The script lists the sentences over 20 words. It also lists praise words and rare words that have a common one.
 
 2. Read the drafts again and check these points:
 
    - Each sentence carries information.
    - Each sentence in the script output is a description of 25 words or fewer, or a set of five or fewer items. Split the others.
+   - Each word in the script output is replaced, or it is the name of a thing.
+   - Each claim has a basis in the survey. No claim states more than its basis shows.
+   - Each rare word is a term of the project with one meaning in the code, explained at its first use. A common term of computing needs no explanation. Replace a rare word that is only a habit with the common word.
    - Each draft obeys the other writing rules in the `## Docs` block of the template.
    - README commands, invocations and output follow the formatting rules in step 4.
    - A prohibition that only repeats the positive instruction before it is deleted. A prohibition stays when it names a case or an item that the instruction does not name.
    - The README is in the settled language. A translation reads naturally and uses one term for each concept.
    - The checker, run on the `AGENTS.md` draft, lists only the rules that the conflict list names.
    - `AGENTS.md` holds no record.
+   - Each lead of `AGENTS.md` holds no instruction, and you can name the case that it decides. The checker lists no `long lead`.
    - The doc pointers are under `## Docs`.
    - Each action from step 3 is done.
    - The docs name no consumer, and each shared task has one owner.
@@ -209,4 +226,4 @@ Then check, commit and publish the changes:
 7. Push only after the user approves.
 8. Apply the metadata edits after the user approves them, as [`metadata.md`](metadata.md) describes. Then verify them.
 
-Report the settled conditions with their sources and the blocks that step 5 left out. Report the commits, the metadata results, the badge results, the fact sources and the problems that you noted in the other docs. List each claim that you could not verify and each dead link in a consumer repo. List each consumer mention that you removed. The user can then document the boundary in that consumer's repo.
+Report the settled conditions with their sources and the blocks that step 5 left out. Report the case that each lead decides, and the basis of each claim in the description. Report the commits, the metadata results, the badge results, the fact sources and the problems that you noted in the other docs. List each claim that you could not verify and each dead link in a consumer repo. List each consumer mention that you removed. The user can then document the boundary in that consumer's repo.

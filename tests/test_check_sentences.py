@@ -72,6 +72,27 @@ class CodeFenceTests(unittest.TestCase):
     def test_backticks_in_tilde_info_are_allowed(self):
         self.assert_reports(["~~~example `code`", SENTENCE, "~~~", SENTENCE], [4])
 
+    def test_a_listed_word_outside_code_is_reported_with_its_advice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "input.md"
+            path.write_text(
+                "A Seamless tool, [via](https://example.com/via) `robust` flags.\n"
+                "```\npowerful\n```\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), str(path)],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+
+        self.assertEqual(
+            result.stdout,
+            f'{path}:1: word "seamless": state a fact that a reader can check\n'
+            f'{path}:1: word "via": use "through" or "with"\n',
+        )
+
     def test_unclosed_fence_excludes_the_rest_of_the_file(self):
         self.assert_reports([SENTENCE, "```", SENTENCE], [1])
 

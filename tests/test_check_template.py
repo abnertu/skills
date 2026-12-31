@@ -290,6 +290,76 @@ class TemplateCheckerTests(unittest.TestCase):
             with self.subTest(name):
                 self.assert_refused(HELD, template=template)
 
+    def test_a_lead_of_a_block_is_matched_against_the_paragraphs(self):
+        template = TEMPLATE.replace(
+            "- Propagate failures.",
+            "A check must fail on a break. A skipped check reports success.\n\n- Propagate failures.",
+        )
+        held = [*HELD, "", "## CI", "", "- Propagate failures."]
+        lead = "A check must fail on a break. A skipped check reports success."
+        label = "[CI; ci]: " + lead
+        cases = {
+            "held": (
+                ["A check must fail on a break.", "A skipped check reports success."],
+                "ci",
+                [],
+            ),
+            "missing": ([], "ci", ["F: missing lead " + label]),
+            "an item is no paragraph": (
+                ["- " + lead],
+                "ci",
+                ["F: missing lead " + label],
+            ),
+            "differs": (
+                ["A check must fail on a break."],
+                "ci",
+                ["F:9: differs lead " + label],
+            ),
+            "not applicable": (
+                [lead],
+                None,
+                [
+                    "F:9: not applicable lead " + label,
+                    "F:12: not applicable [CI; ci]: Propagate failures.",
+                ],
+            ),
+        }
+        for name, (paragraph, conditions, expected) in cases.items():
+            with self.subTest(name):
+                lines = [*held[:8], *paragraph, "", *held[8:]]
+                code, stdout, stderr = self.run_checker(lines, conditions, template)
+                self.assertEqual((code, stderr), (0, ""))
+                self.assertEqual(stdout.splitlines(), expected)
+
+    def test_a_template_lead_is_one_paragraph(self):
+        template = TEMPLATE.replace(
+            "- Propagate failures.",
+            "A lead.\n\nA second lead.\n\n- Propagate failures.",
+        )
+        self.assert_refused(HELD, template=template)
+
+    def test_a_lead_over_three_sentences_prints_long_lead(self):
+        def section(*lead):
+            return [
+                *HELD,
+                "",
+                "## Topic",
+                "",
+                *lead,
+                "",
+                "- A rule.",
+                "",
+                "After the list. B. C. D. E.",
+            ]
+
+        self.assert_lists(section("One. Two.", "Three."), [])
+        self.assert_lists(
+            section("One. Two.", "", "Three. Four."),
+            ["F:10: long lead [Topic]: 4 sentences"],
+        )
+        # A section without a list has no lead.
+        self.assert_lists([*HELD, "", "## Topic", "", "One. Two. Three. Four."], [])
+
     def test_the_shipped_template_parses_for_each_host(self):
         for host in ("github", "gitlab"):
             with self.subTest(host):

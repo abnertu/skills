@@ -5,7 +5,10 @@
 Apply the blocks below as step 5 of `SKILL.md` says.
 
 - Start a new file with the heading `# AGENTS Instructions`.
+- Below the heading, state in one or two sentences what the repo is and who runs it. An agent reads each rule against this purpose.
 - Put each block under its `##` section. The `###` title of a block names that section.
+- A block can start with a lead: one paragraph above its list. Copy the lead with the list, directly below the `##` heading. No block has one now: a comparison with a small model showed no gain.
+- Write the lead of a repo section as the `### Docs` block says.
 - Order the sections, and the blocks inside `## CI`, as the blocks stand below.
 - Put the repo's own topic sections between `## Secrets` and `## Git`.
 - A slot has no fixed rules. Write the repo's facts in it when its `Slot:` line applies. Leave out a slot that does not apply, with its heading.
@@ -39,7 +42,7 @@ Condition: secrets
 ```markdown
 - Never read or print <the kinds of secret that this repo handles>.
 - Keep them out of Git, command arguments, logs and error messages.
-- Use synthetic values in tests and fixtures.
+- Use fake values in tests and fixtures.
 ```
 
 ### Git
@@ -203,11 +206,17 @@ Condition: always
 
 ```markdown
 - Keep each doc concise and plain. Each sentence must carry information.
-- Write only standing rules in `AGENTS.md`. A standing rule changes how an agent does later, unrelated tasks.
+- Write only general rules in `AGENTS.md`. A general rule changes how an agent does later, unrelated tasks.
 - Record a fact about one place or one failure at its source: a code comment, a test, a commit body, an ADR or an issue.
 - Generate a reference for options, commands and an API from the code. Write Markdown by hand only for content that no declaration holds. A hand-copied table goes stale.
 - Give the reason of a rule in the same list item, when an agent cannot derive it. The reason decides the cases that the rule does not name.
-- Write English docs in US English, to the [ASD-STE100](https://www.asd-ste100.org/) writing rules:
+- Start a section of rules with a lead paragraph only when its rules share one reason or one principle. State it in one to three descriptions.
+- Write no instruction in a lead. Write each rule as a list item, one rule for each item.
+- A lead must decide a case that no item names. Delete a lead for which you can name no such case.
+- State only what a reader can check in the code, a test, a measurement or a source. Describe a planned feature as planned.
+- Leave out praise words, such as `powerful` or `seamless`. Use `all`, `each` and `never` in a claim only when the code enforces it.
+- Use the word that a developer with English as a second language knows. Explain a term of the project once, at its first use.
+- Write English docs in US English. Follow these rules of [ASD-STE100](https://www.asd-ste100.org/), but not its dictionary:
   - Give one instruction in each sentence.
   - Write instructions in the imperative and in the active voice.
   - Use one word for one meaning, and one meaning for one word.

@@ -13,6 +13,13 @@ Prints one line for each of these cases, with the section and the conditions:
   FILE:LINE: differs [...]: rule        applicable, the item differs after it
   FILE:LINE: not applicable [...]: rule the block does not apply, the item exists
 
+A lead is the paragraph above the list of a template block. The same three
+cases print for it as `missing lead`, `differs lead` and `not applicable lead`,
+matched against the paragraphs of the file. One more line prints for a section
+of the file whose paragraphs above its list hold more than three sentences:
+
+  FILE:LINE: long lead [section]: N sentences
+
 Exits 0 after the list: the output is a review list, not a verdict.
 Exits 2 with a message when a name, the file or the template cannot be used.
 """
@@ -35,6 +42,7 @@ CONTINUATION = re.compile(r"^[\w`\"'(\[<$*_]")
 NO_CONTINUATION = re.compile(r"^(<!--|\||([-*_=])(\s*\2){2,}\s*$)")
 # A placeholder value: code spans, parentheses and text with no sentence end.
 VALUE = r"(?:`[^`]*`|\([^)]*\)|[^.!?`(]|[.!?](?!\s+\S))+?"
+LEAD_SENTENCES = 3
 
 _spec = importlib.util.spec_from_file_location(
     "check_sentences", HERE / "check-sentences.py"
@@ -116,8 +124,81 @@ def items(lines, first_number=1):
     return [(number, normal(" ".join(text))) for number, _, text in found]
 
 
+def paragraphs(lines):
+    """Each paragraph outside fenced code as (line number, text, section, lead).
+
+    The section is the text of the last `##` heading. `lead` is true for a
+    paragraph above the first list item of a section that has a list.
+    """
+    found = []
+    listed = set()
+    fence = None
+    in_item = False
+    current = None
+    section = None
+    for number, line in enumerate(lines, 1):
+        text = line.strip()
+        if fence is not None:
+            if closes(line, fence):
+                fence = None
+
+            continue
+
+        opened = FENCE.match(line)
+        if opened or not text or text.startswith("#"):
+            fence = opened.group(2) if opened else None
+            in_item = False
+            current = None
+            if text.startswith("## "):
+                section = text[3:].strip()
+
+            continue
+
+        if ITEM.match(line):
+            in_item = True
+            current = None
+            listed.add(section)
+
+            continue
+
+        if in_item:
+            continue
+
+        if NO_CONTINUATION.match(text):
+            current = None
+            continue
+
+        if current is None:
+            current = [number, [text], section, section not in listed]
+            found.append(current)
+        else:
+            current[1].append(text)
+
+    return [
+        (number, normal(" ".join(text)), section, lead and section in listed)
+        for number, text, section, lead in found
+    ]
+
+
+def long_leads(path, file_paragraphs):
+    """A line for each section whose lead holds more than LEAD_SENTENCES sentences."""
+    leads = {}
+    for number, text, section, lead in file_paragraphs:
+        if lead:
+            entry = leads.setdefault(section, [number, 0])
+            entry[1] += sum(
+                1 for sentence in _sentences.sentences(text) if sentence.strip()
+            )
+
+    return [
+        f"{path}:{number}: long lead [{section}]: {count} sentences"
+        for section, (number, count) in leads.items()
+        if count > LEAD_SENTENCES
+    ]
+
+
 def parse_template(text):
-    """The rule blocks of the template as (section, conditions, rules)."""
+    """The rule blocks of the template, each with its section, conditions, lead and rules."""
     lines = text.splitlines()
     try:
         start = lines.index("## Blocks") + 1
@@ -141,6 +222,7 @@ def parse_template(text):
                 "line": number,
                 "section": line[4:].strip(),
                 "kind": None,
+                "lead": None,
                 "rules": [],
                 "closed": False,
             }
@@ -185,6 +267,8 @@ def parse_template(text):
             and not fence.group(1)
         ):
             body = []
+            lead = []
+            lead_open = True  # until the first item, or the blank line after the lead
             inner = None
             open_item = (
                 None  # the indent of the item that a continuation line can extend
@@ -218,8 +302,15 @@ def parse_template(text):
                 item = ITEM.match(body_line)
                 if item:
                     open_item = indent(body_line)
+                    lead_open = False
                 elif not body_line.strip():
                     open_item = None
+                    lead_open = lead_open and not lead
+                elif lead_open and not indent(body_line):
+                    lead.append(body_line)
+                    body.append("")
+
+                    continue
                 elif not (
                     open_item is not None
                     and indent(body_line) > open_item
@@ -234,6 +325,7 @@ def parse_template(text):
                 raise Refused(f"line {number}: the fenced rule block does not close")
 
             block["rules"] = items(body)
+            block["lead"] = normal(" ".join(lead)) or None
             block["closed"] = True
 
             continue
@@ -247,29 +339,34 @@ def parse_template(text):
     return [block for block in blocks if block["kind"] == "rules"]
 
 
-def check(blocks, active, path, file_items):
+def check(blocks, active, path, file_items, file_paragraphs):
     out = []
     for block in blocks:
         applies = all(
             name == "always" or name in active for name in block["conditions"]
         )
         label = f"[{block['section']}; {', '.join(block['conditions'])}]"
-        for _, rule in block["rules"]:
+        texts = [("", rule, file_items) for _, rule in block["rules"]]
+        if block["lead"]:
+            found = [(number, text) for number, text, _, _ in file_paragraphs]
+            texts.insert(0, (" lead", block["lead"], found))
+
+        for kind, rule, candidates in texts:
             # A placeholder value can hold a sentence end, so the first sentence is matched as a prefix.
             head = re.compile(pattern(first_sentence(rule)).pattern + r"(?=\s|$)")
             whole = pattern(rule)
-            same = [(n, text) for n, text in file_items if head.match(text)]
+            same = [(n, text) for n, text in candidates if head.match(text)]
             held = [(n, text) for n, text in same if whole.fullmatch(text)]
             if applies:
                 if not same:
-                    out.append(f"{path}: missing {label}: {rule}")
+                    out.append(f"{path}: missing{kind} {label}: {rule}")
                 elif not held:
-                    out.append(f"{path}:{same[0][0]}: differs {label}: {rule}")
+                    out.append(f"{path}:{same[0][0]}: differs{kind} {label}: {rule}")
             elif same:
                 number = (held or same)[0][0]
-                out.append(f"{path}:{number}: not applicable {label}: {rule}")
+                out.append(f"{path}:{number}: not applicable{kind} {label}: {rule}")
 
-    return out
+    return out + long_leads(path, file_paragraphs)
 
 
 def main(argv):
@@ -306,7 +403,10 @@ def main(argv):
         except Refused as error:
             raise Refused(f"{args.template}: {error}") from None
 
-        lines = check(blocks, active, args.file, items(text.splitlines()))
+        file_lines = text.splitlines()
+        lines = check(
+            blocks, active, args.file, items(file_lines), paragraphs(file_lines)
+        )
     except Refused as error:
         print(f"check-template.py: {error}", file=sys.stderr)
         return 2

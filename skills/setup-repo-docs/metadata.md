@@ -12,7 +12,7 @@ A metadata edit changes the host directly and makes no commit. Apply each edit a
 
 ## Plan
 
-- **Description**: use the one-line description of the README, in the README language.
+- **Description**: use the one-line description of the README, in the README language. Use the same line in the manifest. Each claim in it has a basis in the survey.
 - **Topics**: choose three to eight lowercase words that a user searches for. Examples are the language, the platform and the kind of tool.
 - **License**: the license file must match the SPDX `license` field of the manifest.
   - If only the field exists, plan a `LICENSE` file with the text of that license.
