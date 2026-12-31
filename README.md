@@ -12,13 +12,13 @@ Agent skills for Claude Code and Codex: behavior-first blueprints, code quality,
 
 ## Skills
 
-| Skill | Purpose |
-| --- | --- |
-| [`blueprint`](skills/blueprint/SKILL.md) | Write the behaviors of a change and their evidence first, then build it until all evidence passes |
-| [`code-quality`](skills/code-quality/SKILL.md) | Keep code formatted, linted and separated by blank lines, and generate the reference docs from it |
-| [`record-demo`](skills/record-demo/SKILL.md) | Record a README GIF or screenshot of real behavior, in a disposable environment and from a pushed commit |
-| [`setup-agent-prefs`](skills/setup-agent-prefs/SKILL.md) | Apply abnertu's preferences to Claude Code and Codex |
-| [`setup-repo-docs`](skills/setup-repo-docs/SKILL.md) | Write a repo's user-facing `README.md` and agent-facing `AGENTS.md`, and set its description, topics and license |
+| Skill | Purpose | Started by |
+| --- | --- | --- |
+| [`blueprint`](skills/blueprint/SKILL.md) | Write a blueprint of a change before you build it, with its behaviors and the evidence that proves each one | You |
+| [`code-quality`](skills/code-quality/SKILL.md) | Read before you write or change code in any language | The agent |
+| [`record-demo`](skills/record-demo/SKILL.md) | Record a README GIF or screenshot of real behavior, in a disposable environment and from a clean pushed commit | You |
+| [`setup-agent-prefs`](skills/setup-agent-prefs/SKILL.md) | Apply abnertu's personal preferences to Claude Code and Codex | You |
+| [`setup-repo-docs`](skills/setup-repo-docs/SKILL.md) | Write a repo's README.md (user-facing) and AGENTS.md (agent-facing), verify the README claims, and set the repository description, topics and license | You |
 
 ## Install
 

@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """Validate the plugin manifests and each skill's metadata.
 
-Usage: check-skills.py [REPO]
+Usage: check-skills.py [--write] [REPO]
 
 Checks that each SKILL.md front matter and agents/openai.yaml parse as YAML,
 that the plugin lists exactly the skill directories, and that user-invoked
 skills disable invocation in both Claude Code and Codex.
+
+Also checks that the table under `## Skills` of README.md is the one that the
+front matter gives: the name, the first sentence of the description, and who
+starts the skill. --write writes that table and checks nothing.
 """
 
 import json
 import pathlib
+import re
 import sys
 from typing import Any, cast
 
@@ -30,6 +35,34 @@ def front_matter(path: pathlib.Path) -> dict[str, object]:
         raise ValueError("front matter is not a mapping")
 
     return cast(dict[str, object], data)
+
+
+def skill_table(repo: pathlib.Path) -> list[str]:
+    """The lines of the README table, one row for each skill directory."""
+    rows = ["| Skill | Purpose | Started by |", "| --- | --- | --- |"]
+    for path in sorted((repo / "skills").glob("*/SKILL.md")):
+        meta = front_matter(path)
+        purpose = re.split(r"(?<=[.!?])\s", str(meta["description"]), maxsplit=1)[0]
+        starter = "You" if meta.get("disable-model-invocation") is True else "The agent"
+        name = path.parent.name
+        rows.append(
+            f"| [`{name}`](skills/{name}/SKILL.md) | {purpose.rstrip('.')} | {starter} |"
+        )
+
+    return rows
+
+
+def readme_table(lines: list[str]) -> tuple[int, int]:
+    """The range of the table lines under `## Skills`."""
+    start = lines.index("## Skills") + 1
+    while not lines[start].startswith("|"):
+        start += 1
+
+    end = start
+    while end < len(lines) and lines[end].startswith("|"):
+        end += 1
+
+    return start, end
 
 
 def check(repo: pathlib.Path) -> list[str]:
@@ -84,11 +117,32 @@ def check(repo: pathlib.Path) -> list[str]:
                 f"{where}: user-invoked, but agents/openai.yaml allows implicit invocation"
             )
 
+    if not errors:
+        lines = (repo / "README.md").read_text(encoding="utf-8").splitlines()
+        start, end = readme_table(lines)
+        if lines[start:end] != skill_table(repo):
+            errors.append(
+                "README.md: the skill table is stale: run `scripts/validate.sh --fix`"
+            )
+
     return errors
 
 
+def write(repo: pathlib.Path) -> None:
+    readme = repo / "README.md"
+    lines = readme.read_text(encoding="utf-8").splitlines()
+    start, end = readme_table(lines)
+    lines[start:end] = skill_table(repo)
+    readme.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
-    root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+    arguments = [argument for argument in sys.argv[1:] if argument != "--write"]
+    root = pathlib.Path(arguments[0] if arguments else ".")
+    if "--write" in sys.argv[1:]:
+        write(root)
+        sys.exit(0)
+
     problems = check(root)
     for problem in problems:
         print(problem, file=sys.stderr)

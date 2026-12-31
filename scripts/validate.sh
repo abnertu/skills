@@ -42,6 +42,7 @@ if [[ ${1:-} == --fix ]]; then
   shfmt --write "${shell[@]}"
   yamlfmt "${yaml[@]}"
   taplo fmt "${toml[@]}"
+  python3 scripts/check-skills.py --write
 
   for file in "${json[@]}"; do
     formatted=$(jq . "$file")

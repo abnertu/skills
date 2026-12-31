@@ -36,6 +36,7 @@ This repository holds the agent skills of abnertu. One plugin installs them in C
 - Load the `code-quality` skill before you change code.
 - Before you push, run `scripts/validate.sh`. CI runs it too. It checks each language of the repo, the skill metadata and the tests.
 - Run `scripts/validate.sh --fix` to format the files and to apply the safe lint fixes.
+- `scripts/validate.sh --fix` also writes the skill table of `README.md` from the front matter. Change a purpose in the `description` of the skill, never in the table.
 - Both commands need Nix. Update their tools with the nixpkgs revision in the header of the script.
 - When you add a file in a new language, add its formatter and its linter to `scripts/validate.sh`.
 - Type each Python script for pyright strict. Add `# pyright: standard` to each test file.
