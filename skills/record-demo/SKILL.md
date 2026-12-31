@@ -165,7 +165,7 @@ The caption states one of these facts only when its absence misleads the reader:
 
 Real speed needs no statement, because a reader expects it.
 A sentence that describes what the media shows is content of the doc, and this rule does not limit it.
-Example: a reader takes a container for a booted machine. So the nacre caption states that the container has no kernel of its own.
+Example: a reader takes a container for a booted machine. So the Forma caption states that the container has no kernel of its own.
 
 ## Pitfalls
 
