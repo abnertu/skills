@@ -5,7 +5,7 @@ argument-hint: "[rewrite|optimize] [language]"
 disable-model-invocation: true
 ---
 
-Write `README.md` for users and `AGENTS.md` for agents in the current repo. Reconcile the other docs with them. `<skill-dir>` is the directory of this `SKILL.md`.
+Write `README.md` for users and `AGENTS.md` for agents in the current repo. Make the other docs agree with them. `<skill-dir>` is the directory of this `SKILL.md`.
 
 ## 1. Settle the mode and README language
 
@@ -206,7 +206,7 @@ This step is done when the checker, run on the draft, lists only the rules that 
 3. Verify each README claim against the repo:
 
    - Run each README command in a temporary directory, from a new clone.
-   - Run a command that changes the system in a disposable environment, such as a container.
+   - Run a command that changes the system in a temporary environment, such as a container.
    - Compare each inventory and each table with the code that defines it.
    - Compare each default value, name and path with its source.
    - Fix each false claim. List each claim that you could not verify for the report.
@@ -230,7 +230,7 @@ When a heading moves or goes, its anchor dies in other repos too:
 Then check, commit and publish the changes:
 
 1. Run `git diff --check`.
-2. Run the checks that the repo's `AGENTS.md` prescribes for doc changes. If it names none, run its general validation.
+2. Run the checks that the repo's `AGENTS.md` names for doc changes. If it names none, run its general validation.
 3. Fix the failures.
 4. Commit the license file and the manifest's license field in one commit.
 5. Commit the docs in a second commit, with a Conventional Commits `docs:` message.

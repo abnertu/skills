@@ -161,7 +161,7 @@ The caption states one of these facts only when its absence misleads the reader:
 - A speed factor other than 1.
 - A limit of the environment.
 - A hidden preparation that makes a visible command faster.
-- A [stand-in](#a-stand-in) and the action that does not run. Its absence always misleads, so the caption always states it.
+- A [stand-in](#a-stand-in) and the action that does not run. A viewer cannot see that the action is absent, so the caption always states it.
 
 Real speed needs no statement, because a reader expects it.
 A sentence that describes what the media shows is content of the doc, and this rule does not limit it.
