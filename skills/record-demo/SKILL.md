@@ -16,11 +16,12 @@ The work has two pushes. The first push holds the recorder. The second push hold
 ## 1. Plan the story
 
 1. Read the repo's `AGENTS.md`, the README, the entry points and any existing recorder.
-2. Read the story from the text after the skill name. If it is empty, propose the main workflow of the README.
-3. Write the story as **beats**. A beat is one typed command, the output that must appear and the expected exit status.
-4. End the story on a proof beat. Examples are a second plan with 0 changes and a probe of a created file.
-5. Set a **budget** for each asset: its size in pixels, its longest duration and its largest file size.
-6. Choose the [environment](#the-environment) and the recording tool, such as VHS with ffmpeg.
+2. Read the story from the text after the skill name. If it is empty, propose one behavior that only this project has. If the repo has none to show, propose no media and stop.
+3. Write the story as **beats**. A beat is one typed command, the output that must appear and the expected exit status. Leave out a beat that shows only that a command runs, such as `--version`.
+4. Show the input of the result, such as the declaration, in a beat before the result.
+5. End the story on a proof beat. Examples are a second plan with 0 changes and a probe of a created file.
+6. Set a **budget** for each asset: its size in pixels, its longest duration and its largest file size.
+7. Choose the [environment](#the-environment) and the recording tool, such as VHS with ffmpeg.
 
 Show the user the beats, the budgets, the environment and the tool. Continue after the user approves.
 
