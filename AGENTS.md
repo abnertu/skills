@@ -2,6 +2,11 @@
 
 This repository holds the agent skills of abnertu. One plugin installs them in Claude Code and in Codex, where agents and their users run them.
 
+## Scope
+
+- Build only the parts that the user named. A part is a command, an option, a package, a tool or a guide.
+- Write each part that a review finding or your own idea asks for as a question to the user. Do not build it. A project otherwise grows beyond its purpose.
+
 ## Skills
 
 - Put each skill in `skills/<name>/SKILL.md`. The directory name must match the frontmatter `name`.
@@ -34,6 +39,7 @@ This repository holds the agent skills of abnertu. One plugin installs them in C
 ## Validation
 
 - Load the `code-quality` skill before you change code.
+- Prove a result on the program that the user runs, in its version. A test with another copy can pass while the program of the user fails.
 - Before you push, run `scripts/validate.sh`. CI runs it too. It checks each language of the repo, the skill metadata and the tests.
 - Run `scripts/validate.sh --fix` to format the files and to apply the safe lint fixes.
 - `scripts/validate.sh --fix` also writes the skill table of `README.md` from the front matter. Change a purpose in the `description` of the skill, never in the table.

@@ -31,6 +31,15 @@ A `version` field in a manifest alone does not make `releases` true.
 
 ## Blocks
 
+### Scope
+
+Condition: always
+
+```markdown
+- Build only the parts that the user named. A part is a command, an option, a package, a tool or a guide.
+- Write each part that a review finding or your own idea asks for as a question to the user. Do not build it. A project otherwise grows beyond its purpose.
+```
+
 ### Ownership
 
 Slot: when the survey found a consumer, or a task that the repo and a dependency can both do. State the owner of each such task, as free text or a table.
@@ -94,6 +103,7 @@ Condition: always
 
 ```markdown
 - Load the `code-quality` skill before you change code.
+- Prove a result on the program that the user runs, in its version. A test with another copy can pass while the program of the user fails.
 ```
 
 ### Validation
