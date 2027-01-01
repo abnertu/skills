@@ -121,7 +121,7 @@ A review has a fixed end: one round for the blueprint file, and one round plus o
 3. Sort each finding as below. Fix each defect.
 4. For a diff, run one **delta round** only if a fix changes a behavior, an evidence or a public interface. The same reviewer checks only the fixes. If the runtime cannot continue that reviewer, check the fixes yourself.
 5. If the delta round finds a defect, show it to the user. Ask whether to fix it and stop, or to split the blueprint.
-6. Log each round in **Review log** in one line: the date, the subject, the reviewer, the count of each tag and the count of defects that led to a fix.
+6. Log each round in **Review log** in one line. It holds the date, the subject, the reviewer, the count of each tag and the count of defects that led to a fix.
 
 Sort each finding:
 
