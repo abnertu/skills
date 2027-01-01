@@ -1,6 +1,6 @@
 # skills
 
-Agent skills for Claude Code and Codex: behavior-first blueprints, code quality, repository docs, demo recordings and agent preferences.
+Agent skills for Claude Code and Codex: one workflow from a small fix to a long plan, code quality, repository docs, demo recordings and agent preferences.
 
 [![Validate](https://github.com/abnertu/skills/actions/workflows/validate-skills.yml/badge.svg?branch=main)](https://github.com/abnertu/skills/actions/workflows/validate-skills.yml?query=branch%3Amain)
 
@@ -14,11 +14,11 @@ Agent skills for Claude Code and Codex: behavior-first blueprints, code quality,
 
 | Skill | Purpose | Started by |
 | --- | --- | --- |
-| [`blueprint`](skills/blueprint/SKILL.md) | Write a blueprint of a change before you build it, with its behaviors and the evidence that proves each one | You |
 | [`code-quality`](skills/code-quality/SKILL.md) | Read before you write or change code in any language | The agent |
 | [`record-demo`](skills/record-demo/SKILL.md) | Record a README GIF or screenshot of real behavior, in a disposable environment and from a clean pushed commit | You |
 | [`setup-agent-prefs`](skills/setup-agent-prefs/SKILL.md) | Apply abnertu's personal preferences to Claude Code and Codex | You |
 | [`setup-repo-docs`](skills/setup-repo-docs/SKILL.md) | Write a repo's README.md (user-facing) and AGENTS.md (agent-facing), verify the README claims, and set the repository description, topics and license | You |
+| [`work`](skills/work/SKILL.md) | Take a task to a proven result at the weight that it needs, from a small fix to a long plan | You |
 
 ## Install
 
@@ -42,15 +42,17 @@ Invoke a skill by its name:
 
 | Agent | Command |
 | --- | --- |
-| Claude Code | `/abnertu-skills:blueprint add a retry to the upload` |
-| Codex | `$blueprint add a retry to the upload`, or pick it from `/skills` |
+| Claude Code | `/abnertu-skills:work add a retry to the upload` |
+| Codex | `$work add a retry to the upload`, or pick it from `/skills` |
 
-For `blueprint`:
+For `work`:
 
-- Append the task.
+- Append the task. The skill chooses the weight: a small fix, a bug, a feature or a long plan.
+- A feature and a long plan get a blueprint in `.blueprints/`. A small fix and a bug get none.
+- Say in the task when you are away. The skill then stops no work for a question, and lists what waits for you.
 - Append `codex` to use Codex for reviews and delegated work.
 - Append nothing or `status` to list the open blueprints.
-- To continue a blueprint in a new session, in either runtime, invoke `blueprint` with the same task.
+- To continue a blueprint in a new session, in either runtime, invoke `work` with the same task.
 
 The `codex` option needs Claude Code with [codex-plugin-cc](https://github.com/openai/codex-plugin-cc).
 

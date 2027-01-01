@@ -66,7 +66,7 @@ Run a spike before you write the recorder. A spike answers each open question of
 
 - Keep the spike files outside the repo.
 - For a spike on a CI runner, use a temporary branch with a push-triggered copy of the workflow. Delete the branch afterward.
-- Record the verdict and the measured values. If a blueprint is open, record them there.
+- Record the verdict and the measured values. If a blueprint of the `work` skill is open, record them there.
 
 This step is done when each pass criterion has a result, and the plan holds the story that passed or the fallback.
 

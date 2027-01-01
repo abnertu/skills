@@ -6,7 +6,7 @@ disable = ["MD013"]
 # The front matter holds the title of a skill.
 "skills/*/SKILL.md" = ["MD041"]
 # rumdl fmt also formats Markdown inside a fence. The template there is compact on purpose.
-"skills/blueprint/SKILL.md" = ["MD022", "MD032"]
+"skills/work/blueprint.md" = ["MD022", "MD032"]
 # Each block names its section, and one section has several blocks. MD031 would split the
 # fenced rules, which other repos copy.
 "skills/setup-repo-docs/agents-template.md" = ["MD024", "MD031"]
