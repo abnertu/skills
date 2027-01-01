@@ -32,4 +32,15 @@ used=$(field '.context_window.used_percentage')
 [[ -n $used ]] && out+="$sep$(printf '\033[2mctx %.0f%%\033[0m' "$used")"
 out+=$(limit "$(field '.rate_limits.five_hour.used_percentage')" "$(field '.rate_limits.five_hour.resets_at')" 5h)
 out+=$(limit "$(field '.rate_limits.seven_day.used_percentage')" "$(field '.rate_limits.seven_day.resets_at')" 7d)
+# Tell Herdr whether Remote Control is on. Its sidebar shows the token as $rc.
+# Without a TTL: Claude runs no status line while a dialog is open. After an exit,
+# Herdr shows no Claude row, and the next Claude in the pane corrects the token.
+if [[ -n ${HERDR_PANE_ID:-} ]]; then
+  if jq -e '.bridgeSessionId | strings | length > 0' "$HOME/.claude/sessions/$PPID.json" &>/dev/null; then
+    timeout 2 herdr pane report-metadata "$HERDR_PANE_ID" --source user:claude-remote-control --token rc=/rc
+  else
+    timeout 2 herdr pane report-metadata "$HERDR_PANE_ID" --source user:claude-remote-control --clear-token rc
+  fi &>/dev/null
+fi
+
 echo "$out"

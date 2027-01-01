@@ -39,6 +39,8 @@ Compare each wanted value with the current state:
 | Claude Code | `openai/codex-plugin-cc` | `codex@openai-codex` |
 | Codex | `abnertu/skills` | `abnertu-skills@abnertu` |
 
+Leave out both rows of `abnertu/skills` when `~/.claude/skills/work` exists. Forma links the skills there, and the plugin would install each skill a second time.
+
 1. Add a missing marketplace with `<tool> plugin marketplace add <repo>`.
 2. Install a missing plugin with `claude plugin install` or `codex plugin add`.
 3. Refresh the present ones with `claude plugin marketplace update`, `claude plugin update <plugin>` and `codex plugin marketplace upgrade`.
@@ -50,7 +52,7 @@ This step is done when each difference has a planned edit or command.
 Show the user each changed key with its old and new value, and each command. Apply the changes after the user approves.
 
 1. Edit the files in place. Keep the formatting and the comments of `~/.codex/config.toml`.
-2. Copy `statusline.sh` to `~/.claude/statusline.sh`.
+2. Copy `statusline.sh` to `~/.claude/statusline.sh` only when the live file holds no line that the skill's file lacks, apart from spacing. Otherwise show those lines and ask.
 3. Make `~/.claude/statusline.sh` executable.
 
 ## 4. Set up codex-plugin-cc
@@ -67,7 +69,7 @@ If Codex is not logged in, ask the user to run `codex login`. In Claude Code, th
 
 - Parse both config files. Use `jq empty ~/.claude/settings.json` and `python3 -c 'import tomllib, sys; tomllib.load(open(sys.argv[1], "rb"))' ~/.codex/config.toml`.
 - Run `~/.claude/statusline.sh` with a sample JSON input. It must print one line.
-- List the plugins of both tools again. Each row of the table must be present.
+- List the plugins of both tools again. Each row that applies must be present.
 - The codex-plugin-cc setup must report that Codex is ready.
 
 Report each change, each command result and each step that the user must do. A plugin update applies to new sessions. Tell the user to restart the open sessions.
