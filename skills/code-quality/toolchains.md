@@ -11,6 +11,13 @@ For blank lines, a tool **adds** them, **keeps** the ones that you write, or **r
 - Blank lines: `python3 scripts/blank-lines.py PATH...` reports, and `--fix` adds. Ruff keeps them.
 - Settings: select at least `E`, `F`, `W`, `I`, `B`, `UP`, `SIM` and `RUF`. Ignore `E501`, because the formatter owns the line length.
 
+## Rust
+
+- Format: `cargo fmt --all --check`
+- Lint: `cargo clippy --workspace --all-targets -- --deny warnings`
+- Blank lines: rustfmt keeps them and adds none, so review enforces the rule.
+- Settings: set the lint levels in `[workspace.lints]` of `Cargo.toml`, and the exceptions for tests in `clippy.toml`.
+
 ## Lua
 
 - Format: `stylua --check .`

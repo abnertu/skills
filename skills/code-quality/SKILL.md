@@ -41,5 +41,5 @@ For Python, copy `scripts/blank-lines.py` into the scripts of the repo and exclu
 
 This is done when both of these are true:
 
-- Each language from step 1 has a formatter, a linter and a blank-line rule, or a gap that you reported with its reason.
+- Each language from step 1 has a formatter, a linter, a blank-line rule and, where the language has one, a type check. A gap that you reported with its reason counts too.
 - The validation command passes, and you saw it fail on a break of each kind: format, lint, blank line and stale reference.
